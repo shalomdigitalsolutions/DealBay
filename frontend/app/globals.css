@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #F7F9FC;
+    color: #1F2937;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.dealbay-container {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+.dealbay-card {
+  @apply rounded-2xl border border-slate-200/80 bg-white shadow-card transition-all duration-200;
+}
+
+.dealbay-card-hover {
+  @apply dealbay-card hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-card-hover;
+}
+
+.dealbay-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#1769AA] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#123B63] disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+.dealbay-btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#1769AA]/25 bg-[#EAF3FC] px-5 py-2.5 text-sm font-semibold text-[#1769AA] transition hover:bg-[#1769AA] hover:text-white disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+.dealbay-input {
+  @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1769AA] focus:outline-none focus:ring-2 focus:ring-[#1769AA]/20;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
