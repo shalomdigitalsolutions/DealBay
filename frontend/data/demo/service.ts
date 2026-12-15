@@ -15,6 +15,8 @@ import {
   DEMO_SHOPPING_CATEGORIES,
   DEMO_SHOPPING_PRODUCTS_30,
   DEMO_SHOPPING_SELLERS,
+  filterStaticShoppingProducts,
+  findStaticShoppingProduct,
 } from "./shopping";
 
 const DEMO_STORAGE_KEY = "dealbay_static_demo_store_v1";
@@ -287,94 +289,25 @@ function buildCartResponse(store: DemoStoreState) {
 }
 
 function findProductByIdOrSlug(param: string) {
-  const decoded = decodeURIComponent(param);
-  const asNum = Number(decoded);
-  if (!Number.isNaN(asNum)) {
-    const byId = DEMO_SHOPPING_PRODUCTS_30.find((p) => p.id === asNum);
-    if (byId) return byId;
-  }
-  return DEMO_SHOPPING_PRODUCTS_30.find((p) => p.slug === decoded) || null;
+  return findStaticShoppingProduct(param);
 }
 
 function filterShoppingProducts(params: URLSearchParams) {
-  let list = [...DEMO_SHOPPING_PRODUCTS_30];
-  const search = (params.get("search") || "").trim().toLowerCase();
-  const category = (params.get("category") || "").trim().toLowerCase();
-  const brand = (params.get("brand") || "").trim().toLowerCase();
-  const city = (params.get("city") || "").trim().toLowerCase();
-  const seller = (params.get("seller") || "").trim().toLowerCase();
-  const minPrice = Number(params.get("min_price") || 0);
-  const maxPrice = Number(params.get("max_price") || 0);
-  const minDiscount = Number(params.get("min_discount") || 0);
-  const minRating = Number(params.get("min_rating") || 0);
-  const inStock = params.get("in_stock") === "1";
-  const isDeal = params.get("is_deal") === "1";
-  const isHandloom = params.get("is_handloom") === "1";
-  const sort = params.get("sort") || "newest";
-
-  if (search) {
-    list = list.filter(
-      (p) =>
-        p.title.toLowerCase().includes(search) ||
-        p.brand.toLowerCase().includes(search) ||
-        p.category_name.toLowerCase().includes(search) ||
-        p.seller_name.toLowerCase().includes(search) ||
-        p.description.toLowerCase().includes(search)
-    );
-  }
-  if (category) {
-    const groupMap: Record<string, string[]> = {
-      electronics: ["electronics", "mobiles", "laptops"],
-      fashion: ["fashion", "mens-clothing", "womens-clothing", "sarees", "footwear"],
-      "home-kitchen": ["home-kitchen", "furniture"],
-    };
-    const allowed = groupMap[category] || [category];
-    list = list.filter((p) => allowed.includes(p.category_slug.toLowerCase()));
-  }
-  if (brand) {
-    list = list.filter((p) => p.brand.toLowerCase().includes(brand));
-  }
-  if (city) {
-    list = list.filter((p) => p.city.toLowerCase().includes(city));
-  }
-  if (seller) {
-    const matchedSeller = DEMO_SHOPPING_SELLERS.find(
-      (s) => s.slug.toLowerCase() === seller || s.store_name.toLowerCase().includes(seller)
-    );
-    list = list.filter((p) =>
-      matchedSeller
-        ? p.seller_name === matchedSeller.store_name
-        : p.seller_name.toLowerCase().includes(seller)
-    );
-  }
-  if (minPrice > 0) list = list.filter((p) => Number(p.price) >= minPrice);
-  if (maxPrice > 0) list = list.filter((p) => Number(p.price) <= maxPrice);
-  if (minDiscount > 0) list = list.filter((p) => (p.discount_percent || 0) >= minDiscount);
-  if (minRating > 0) list = list.filter((p) => Number(p.rating_avg) >= minRating);
-  if (inStock) list = list.filter((p) => p.stock_quantity > 0);
-  if (isDeal) list = list.filter((p) => p.is_deal_of_day);
-  if (isHandloom) list = list.filter((p) => p.is_handloom);
-
-  switch (sort) {
-    case "price_asc":
-      list.sort((a, b) => Number(a.price) - Number(b.price));
-      break;
-    case "price_desc":
-      list.sort((a, b) => Number(b.price) - Number(a.price));
-      break;
-    case "rating":
-      list.sort((a, b) => Number(b.rating_avg) - Number(a.rating_avg));
-      break;
-    case "popularity":
-      list.sort((a, b) => b.review_count - a.review_count);
-      break;
-    case "newest":
-    default:
-      list.sort((a, b) => b.id - a.id);
-      break;
-  }
-
-  return list;
+  return filterStaticShoppingProducts({
+    search: params.get("search") || "",
+    category: params.get("category") || "",
+    brand: params.get("brand") || "",
+    city: params.get("city") || "",
+    seller: params.get("seller") || "",
+    minPrice: Number(params.get("min_price") || 0),
+    maxPrice: Number(params.get("max_price") || 0),
+    minDiscount: Number(params.get("min_discount") || 0),
+    minRating: Number(params.get("min_rating") || 0),
+    inStock: params.get("in_stock") === "1",
+    isDeal: params.get("is_deal") === "1",
+    isHandloom: params.get("is_handloom") === "1",
+    sort: params.get("sort") || "newest",
+  });
 }
 
 export async function handleStaticApiRequest<T>(

@@ -3,22 +3,31 @@
 import React from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { DEMO_SHOPPING_CATEGORIES } from "@/data/demo/shopping";
 import { api } from "@/lib/api";
+import { USE_STATIC_DATA } from "@/lib/config";
 import { resolveMediaUrl } from "@/lib/utilities";
 import type { ShoppingCategory } from "@/types/dealbay";
 
 export default function ShoppingCategoriesPage() {
-  const { data: categories, isLoading } = useQuery({
+  const { data: apiCategories, isLoading } = useQuery({
     queryKey: ["shopping-categories"],
     queryFn: () => api.get<ShoppingCategory[]>("/shopping/categories/", { skipAuth: true }),
+    enabled: !USE_STATIC_DATA,
+    initialData: DEMO_SHOPPING_CATEGORIES,
   });
+
+  const categories =
+    USE_STATIC_DATA || !apiCategories || apiCategories.length === 0
+      ? DEMO_SHOPPING_CATEGORIES
+      : apiCategories;
 
   return (
     <div className="mx-auto max-w-[1440px] px-3 py-6 sm:px-6 sm:py-8 lg:px-8">
       <h1 className="text-xl font-extrabold text-[#123B63] sm:text-2xl">All Shopping Categories</h1>
       <p className="mt-1 text-xs text-slate-600 sm:text-sm">Select a department to browse verified Indian products.</p>
 
-      {isLoading ? (
+      {!USE_STATIC_DATA && isLoading && !categories.length ? (
         <p className="mt-6 text-sm text-slate-500">Loading categories...</p>
       ) : (
         <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 min-[1440px]:grid-cols-6">

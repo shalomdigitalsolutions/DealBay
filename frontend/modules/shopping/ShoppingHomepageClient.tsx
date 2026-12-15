@@ -17,7 +17,9 @@ import {
   Sparkles,
   Truck,
 } from "lucide-react";
+import { getStaticShoppingHomeData } from "@/data/demo/homepage";
 import { api } from "@/lib/api";
+import { USE_STATIC_DATA } from "@/lib/config";
 import { formatINR, resolveMediaUrl } from "@/lib/utilities";
 import { MobileCategoryNavigation } from "@/modules/shopping/components/MobileCategoryNavigation";
 import { MobileProductGrid } from "@/modules/shopping/components/MobileProductGrid";
@@ -102,11 +104,19 @@ export function ShoppingHomepageClient({ initialData }: { initialData: ShoppingH
   const [isHovered, setIsHovered] = useState(false);
   const [userInteracted, setUserInteracted] = useState(false);
 
-  const { data } = useQuery({
+  const staticHome = getStaticShoppingHomeData();
+
+  const { data: apiData } = useQuery({
     queryKey: ["shopping-home-data"],
     queryFn: () => api.get<ShoppingHomeData>("/shopping/home/", { skipAuth: true }),
-    initialData: initialData ?? undefined,
+    initialData: initialData ?? staticHome,
+    enabled: !USE_STATIC_DATA,
   });
+
+  const pickNonEmpty = <T,>(candidate: T[] | undefined | null, fallback: T[]): T[] =>
+    candidate && candidate.length > 0 ? candidate : fallback;
+
+  const data = USE_STATIC_DATA ? staticHome : apiData || initialData || staticHome;
 
   useEffect(() => {
     if (isHovered || userInteracted) return;
@@ -117,17 +127,17 @@ export function ShoppingHomepageClient({ initialData }: { initialData: ShoppingH
   }, [isHovered, userInteracted]);
 
   const currentSlide = HERO_CAMPAIGNS[slideIdx];
-  const categories = data?.categories || [];
-  const deals = data?.deals_of_the_day || [];
-  const bestSellers = data?.best_sellers || [];
-  const electronics = data?.electronics || [];
-  const fashion = data?.fashion || [];
-  const homeKitchen = data?.home_kitchen || [];
-  const handloom = data?.handloom_local || [];
-  const sellers = data?.featured_sellers || [];
-  const recent = data?.recent_products || [];
-  const recommended = data?.recommended_products || bestSellers;
-  const coupons = data?.coupons || [];
+  const categories = pickNonEmpty(data?.categories, staticHome.categories);
+  const deals = pickNonEmpty(data?.deals_of_the_day, staticHome.deals_of_the_day);
+  const bestSellers = pickNonEmpty(data?.best_sellers, staticHome.best_sellers);
+  const electronics = pickNonEmpty(data?.electronics, staticHome.electronics);
+  const fashion = pickNonEmpty(data?.fashion, staticHome.fashion);
+  const homeKitchen = pickNonEmpty(data?.home_kitchen, staticHome.home_kitchen);
+  const handloom = pickNonEmpty(data?.handloom_local, staticHome.handloom_local);
+  const sellers = pickNonEmpty(data?.featured_sellers, staticHome.featured_sellers);
+  const recent = pickNonEmpty(data?.recent_products, staticHome.recent_products);
+  const recommended = pickNonEmpty(data?.recommended_products, staticHome.recommended_products);
+  const coupons = pickNonEmpty(data?.coupons, staticHome.coupons);
 
   const goPrev = () => {
     setUserInteracted(true);

@@ -4,7 +4,13 @@ import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpDown, Filter, Search, SlidersHorizontal, X } from "lucide-react";
+import {
+  DEMO_SHOPPING_CATEGORIES,
+  DEMO_SHOPPING_SELLERS,
+  filterStaticShoppingProducts,
+} from "@/data/demo/shopping";
 import { api } from "@/lib/api";
+import { USE_STATIC_DATA } from "@/lib/config";
 import { INDIAN_CITIES } from "@/lib/utilities";
 import { ShoppingProductCard } from "@/modules/shopping/components/ShoppingProductCard";
 import type { Product, ShoppingCategory, ShoppingSeller } from "@/types/dealbay";
@@ -26,15 +32,42 @@ export function ShoppingCatalogClient({ initialCategory = "" }: { initialCategor
   const [sort, setSort] = useState(sp.get("sort") || "newest");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  const { data: categories } = useQuery({
-    queryKey: ["shopping-categories"],
-    queryFn: () => api.get<ShoppingCategory[]>("/shopping/categories/", { skipAuth: true }),
+  const staticFilteredProducts = filterStaticShoppingProducts({
+    search,
+    category,
+    brand,
+    city,
+    seller,
+    minPrice: Number(minPrice || 0),
+    maxPrice: Number(maxPrice || 0),
+    minDiscount: Number(minDiscount || 0),
+    minRating: Number(minRating || 0),
+    inStock,
+    isDeal,
+    isHandloom,
+    sort,
   });
 
-  const { data: sellersRes } = useQuery({
+  const { data: apiCategories } = useQuery({
+    queryKey: ["shopping-categories"],
+    queryFn: () => api.get<ShoppingCategory[]>("/shopping/categories/", { skipAuth: true }),
+    enabled: !USE_STATIC_DATA,
+    initialData: DEMO_SHOPPING_CATEGORIES,
+  });
+
+  const { data: apiSellersRes } = useQuery({
     queryKey: ["shopping-sellers-list"],
     queryFn: () => api.get<{ results: ShoppingSeller[] }>("/shopping/sellers/", { skipAuth: true }),
+    enabled: !USE_STATIC_DATA,
+    initialData: { results: DEMO_SHOPPING_SELLERS },
   });
+
+  const categories =
+    USE_STATIC_DATA || !apiCategories || apiCategories.length === 0 ? DEMO_SHOPPING_CATEGORIES : apiCategories;
+  const sellersRes =
+    USE_STATIC_DATA || !apiSellersRes?.results?.length
+      ? { results: DEMO_SHOPPING_SELLERS }
+      : apiSellersRes;
 
   const qs = new URLSearchParams();
   qs.set("page_size", "40");
@@ -52,7 +85,7 @@ export function ShoppingCatalogClient({ initialCategory = "" }: { initialCategor
   if (isHandloom) qs.set("is_handloom", "1");
   if (sort) qs.set("sort", sort);
 
-  const { data: productsRes, isLoading } = useQuery({
+  const { data: apiProductsRes, isLoading } = useQuery({
     queryKey: [
       "shopping-products-catalog",
       search,
@@ -71,7 +104,15 @@ export function ShoppingCatalogClient({ initialCategory = "" }: { initialCategor
     ],
     queryFn: () =>
       api.get<{ results: Product[]; count: number }>(`/shopping/products/?${qs.toString()}`, { skipAuth: true }),
+    enabled: !USE_STATIC_DATA,
+    initialData: { results: staticFilteredProducts, count: staticFilteredProducts.length },
   });
+
+  const productsRes = USE_STATIC_DATA
+    ? { results: staticFilteredProducts, count: staticFilteredProducts.length }
+    : apiProductsRes?.results && apiProductsRes.results.length > 0
+      ? apiProductsRes
+      : { results: staticFilteredProducts, count: staticFilteredProducts.length };
 
   const clearAll = () => {
     setSearch("");
@@ -290,7 +331,7 @@ export function ShoppingCatalogClient({ initialCategory = "" }: { initialCategor
 
         {/* Product Grid */}
         <div className="lg:col-span-9 xl:col-span-10">
-          {isLoading ? (
+          {!USE_STATIC_DATA && isLoading && products.length === 0 ? (
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 min-[1440px]:grid-cols-5 sm:gap-4">
               {[1, 2, 3, 4, 5, 6].map((i) => (
                 <div key={i} className="h-64 animate-pulse rounded-2xl bg-slate-200 sm:h-72" />

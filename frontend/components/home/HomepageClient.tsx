@@ -19,7 +19,9 @@ import {
   Star,
   Wrench,
 } from "lucide-react";
+import { getStaticHomepageData } from "@/data/demo/homepage";
 import { api } from "@/lib/api";
+import { USE_STATIC_DATA } from "@/lib/config";
 import { useAuth } from "@/lib/auth";
 import { formatINR, formatSalaryLPA, resolveMediaUrl } from "@/lib/utilities";
 import { PostAdModal } from "@/components/modals/PostAdModal";
@@ -108,11 +110,18 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
   const [heroCity, setHeroCity] = useState("");
   const [postOpen, setPostOpen] = useState(false);
 
-  const { data } = useQuery({
+  const staticHome = getStaticHomepageData();
+
+  const { data: apiData } = useQuery({
     queryKey: ["homepage-aggregate"],
     queryFn: () => api.get<HomepageData>("/homepage/", { skipAuth: true }),
-    initialData: initialData ?? undefined,
+    initialData: initialData ?? staticHome,
+    enabled: !USE_STATIC_DATA,
   });
+
+  const data = USE_STATIC_DATA ? staticHome : apiData || initialData || staticHome;
+  const pickNonEmpty = <T,>(arr: T[] | undefined | null, fallback: T[]): T[] =>
+    arr && arr.length > 0 ? arr : fallback;
 
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,14 +139,14 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
     setPostOpen(true);
   };
 
-  const categories = data?.popular_categories || [];
-  const products = data?.trending_products || [];
-  const businesses = data?.featured_businesses || [];
-  const jobs = data?.latest_jobs || [];
-  const matrimony = data?.featured_matrimony || [];
-  const services = data?.popular_services || [];
-  const courses = data?.trending_courses || [];
-  const ads = data?.advertisements || [];
+  const categories = pickNonEmpty(data?.popular_categories, staticHome.popular_categories);
+  const products = pickNonEmpty(data?.trending_products, staticHome.trending_products);
+  const businesses = pickNonEmpty(data?.featured_businesses, staticHome.featured_businesses);
+  const jobs = pickNonEmpty(data?.latest_jobs, staticHome.latest_jobs);
+  const matrimony = pickNonEmpty(data?.featured_matrimony, staticHome.featured_matrimony);
+  const services = pickNonEmpty(data?.popular_services, staticHome.popular_services);
+  const courses = pickNonEmpty(data?.trending_courses, staticHome.trending_courses);
+  const ads = pickNonEmpty(data?.advertisements, staticHome.advertisements);
 
   return (
     <div className="pb-12">

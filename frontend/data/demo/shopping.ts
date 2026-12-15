@@ -1168,3 +1168,100 @@ export const DEMO_COUPONS = [
   { code: "FESTIVAL15", description: "15% off up to ₹1,000 on orders above ₹2,499", percent: 15, max: 1000, min: 2499 },
   { code: "HANDLOOM15", description: "15% off up to ₹750 on Indian Handloom & Organics", percent: 15, max: 750, min: 1499 },
 ];
+
+export interface ShoppingFilterInput {
+  search?: string;
+  category?: string;
+  brand?: string;
+  city?: string;
+  seller?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  minDiscount?: number;
+  minRating?: number;
+  inStock?: boolean;
+  isDeal?: boolean;
+  isHandloom?: boolean;
+  sort?: string;
+}
+
+export function findStaticShoppingProduct(param: string): Product | null {
+  const decoded = decodeURIComponent(param);
+  const asNum = Number(decoded);
+  if (!Number.isNaN(asNum)) {
+    const byId = DEMO_SHOPPING_PRODUCTS_30.find((p) => p.id === asNum);
+    if (byId) return byId;
+  }
+  return DEMO_SHOPPING_PRODUCTS_30.find((p) => p.slug === decoded) || null;
+}
+
+export function filterStaticShoppingProducts(filters: ShoppingFilterInput): Product[] {
+  let list = [...DEMO_SHOPPING_PRODUCTS_30];
+  const search = (filters.search || "").trim().toLowerCase();
+  const category = (filters.category || "").trim().toLowerCase();
+  const brand = (filters.brand || "").trim().toLowerCase();
+  const city = (filters.city || "").trim().toLowerCase();
+  const seller = (filters.seller || "").trim().toLowerCase();
+  const minPrice = Number(filters.minPrice || 0);
+  const maxPrice = Number(filters.maxPrice || 0);
+  const minDiscount = Number(filters.minDiscount || 0);
+  const minRating = Number(filters.minRating || 0);
+  const sort = filters.sort || "newest";
+
+  if (search) {
+    list = list.filter(
+      (p) =>
+        p.title.toLowerCase().includes(search) ||
+        p.brand.toLowerCase().includes(search) ||
+        p.category_name.toLowerCase().includes(search) ||
+        p.seller_name.toLowerCase().includes(search) ||
+        p.description.toLowerCase().includes(search)
+    );
+  }
+  if (category) {
+    const groupMap: Record<string, string[]> = {
+      electronics: ["electronics", "mobiles", "laptops"],
+      fashion: ["fashion", "mens-clothing", "womens-clothing", "sarees", "footwear"],
+      "home-kitchen": ["home-kitchen", "furniture"],
+    };
+    const allowed = groupMap[category] || [category];
+    list = list.filter((p) => allowed.includes(p.category_slug.toLowerCase()));
+  }
+  if (brand) list = list.filter((p) => p.brand.toLowerCase().includes(brand));
+  if (city) list = list.filter((p) => p.city.toLowerCase().includes(city));
+  if (seller) {
+    const matchedSeller = DEMO_SHOPPING_SELLERS.find(
+      (s) => s.slug.toLowerCase() === seller || s.store_name.toLowerCase().includes(seller)
+    );
+    list = list.filter((p) =>
+      matchedSeller ? p.seller_name === matchedSeller.store_name : p.seller_name.toLowerCase().includes(seller)
+    );
+  }
+  if (minPrice > 0) list = list.filter((p) => Number(p.price) >= minPrice);
+  if (maxPrice > 0) list = list.filter((p) => Number(p.price) <= maxPrice);
+  if (minDiscount > 0) list = list.filter((p) => (p.discount_percent || 0) >= minDiscount);
+  if (minRating > 0) list = list.filter((p) => Number(p.rating_avg) >= minRating);
+  if (filters.inStock) list = list.filter((p) => p.stock_quantity > 0);
+  if (filters.isDeal) list = list.filter((p) => p.is_deal_of_day);
+  if (filters.isHandloom) list = list.filter((p) => p.is_handloom);
+
+  switch (sort) {
+    case "price_asc":
+      list.sort((a, b) => Number(a.price) - Number(b.price));
+      break;
+    case "price_desc":
+      list.sort((a, b) => Number(b.price) - Number(a.price));
+      break;
+    case "rating":
+      list.sort((a, b) => Number(b.rating_avg) - Number(a.rating_avg));
+      break;
+    case "popularity":
+      list.sort((a, b) => b.review_count - a.review_count);
+      break;
+    case "newest":
+    default:
+      list.sort((a, b) => b.id - a.id);
+      break;
+  }
+  return list;
+}

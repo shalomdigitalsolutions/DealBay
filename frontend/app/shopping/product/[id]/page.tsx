@@ -18,7 +18,13 @@ import {
   Truck,
   Zap,
 } from "lucide-react";
+import {
+  DEMO_SHOPPING_PRODUCTS_30,
+  filterStaticShoppingProducts,
+  findStaticShoppingProduct,
+} from "@/data/demo/shopping";
 import { api } from "@/lib/api";
+import { USE_STATIC_DATA } from "@/lib/config";
 import { useAuth } from "@/lib/auth";
 import { addToGuestCart } from "@/lib/guestCart";
 import { formatINR, resolveMediaUrl } from "@/lib/utilities";
@@ -44,10 +50,16 @@ export default function ProductDetailPage() {
   const [reviewTitle, setReviewTitle] = useState("");
   const [reviewComment, setReviewComment] = useState("");
 
-  const { data: product, isLoading } = useQuery({
+  const staticProduct = findStaticShoppingProduct(id || "") || DEMO_SHOPPING_PRODUCTS_30[0];
+
+  const { data: apiProduct, isLoading } = useQuery({
     queryKey: ["shopping-product-detail", id],
     queryFn: () => api.get<Product>(`/shopping/products/${encodeURIComponent(id)}/`, { skipAuth: true }),
+    enabled: !USE_STATIC_DATA,
+    initialData: staticProduct,
   });
+
+  const product = USE_STATIC_DATA ? staticProduct : apiProduct || staticProduct;
 
   useEffect(() => {
     if (!product) return;
@@ -70,15 +82,20 @@ export default function ProductDetailPage() {
     enabled: Boolean(product?.id),
   });
 
-  const { data: relatedRes } = useQuery({
+  const { data: apiRelatedRes } = useQuery({
     queryKey: ["related-products", product?.category_slug],
     queryFn: () =>
       api.get<{ results: Product[] }>(
         `/shopping/products/?category=${encodeURIComponent(product?.category_slug || "")}&page_size=5`,
         { skipAuth: true }
       ),
-    enabled: Boolean(product?.category_slug),
+    enabled: !USE_STATIC_DATA && Boolean(product?.category_slug),
   });
+  const relatedRes = USE_STATIC_DATA
+    ? { results: filterStaticShoppingProducts({ category: product?.category_slug || "" }).slice(0, 5) }
+    : apiRelatedRes?.results?.length
+      ? apiRelatedRes
+      : { results: filterStaticShoppingProducts({ category: product?.category_slug || "" }).slice(0, 5) };
 
   const variantLabel = Object.entries(selectedVariants)
     .map(([k, v]) => `${k}: ${v}`)
@@ -170,7 +187,7 @@ export default function ProductDetailPage() {
     }
   };
 
-  if (isLoading) {
+  if (!USE_STATIC_DATA && isLoading && !product) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-12 text-sm text-slate-500 sm:px-6 lg:px-8">
         Loading product details...

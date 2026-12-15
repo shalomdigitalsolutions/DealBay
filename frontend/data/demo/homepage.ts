@@ -26,16 +26,22 @@ export function getStaticHomepageData() {
       {
         id: 901,
         title: "Mega Electronics & 5G Smartphone Offers — Up to 35% Off",
+        subtitle: "AMOLED smartphones, laptops, and ANC headphones from verified Indian retailers.",
         image_url: "/images/shopping/banners/electronics-festival.jpg",
         target_url: "/shopping/products?category=electronics",
+        cta_label: "Explore Electronics",
         placement: "homepage_banner",
+        badge_text: "DealBay Electronics",
       },
       {
         id: 902,
         title: "Authentic Indian Handloom Sarees Direct from Weavers",
+        subtitle: "Pochampally Ikat, Gadwal silk, and artisanal Kalamkari crafts.",
         image_url: "/images/shopping/banners/indian-handloom.jpg",
         target_url: "/shopping/products?is_handloom=1",
+        cta_label: "Shop Handloom",
         placement: "homepage_banner",
+        badge_text: "Indian Handloom",
       },
     ],
   };

@@ -1,10 +1,8 @@
 /**
  * Global data source toggle for DealBay Frontend.
- * Set USE_STATIC_DATA = true (or NEXT_PUBLIC_USE_STATIC_DATA=true) for standalone
- * static demonstration mode without requiring the Django backend server.
- * Flip to false (or NEXT_PUBLIC_USE_STATIC_DATA=false) when connecting Django + Railway MySQL.
+ * Defaults to true so standalone static demonstration data renders on both localhost and Vercel
+ * without requiring Django + Railway MySQL. Only explicit "false" or "0" disables static mode.
  */
-export const USE_STATIC_DATA: boolean =
-  process.env.NEXT_PUBLIC_USE_STATIC_DATA !== undefined
-    ? process.env.NEXT_PUBLIC_USE_STATIC_DATA === "true"
-    : true;
+const envStaticFlag = (process.env.NEXT_PUBLIC_USE_STATIC_DATA || "").trim().toLowerCase();
+
+export const USE_STATIC_DATA: boolean = envStaticFlag !== "false" && envStaticFlag !== "0";
