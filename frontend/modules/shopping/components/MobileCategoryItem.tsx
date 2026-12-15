@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { LayoutGrid } from "lucide-react";
 import { resolveMediaUrl } from "@/lib/utilities";
@@ -13,9 +13,20 @@ interface MobileCategoryItemProps {
 }
 
 export function MobileCategoryItem({ label, href, imageSrc, isAllOption = false }: MobileCategoryItemProps) {
-  const [src, setSrc] = useState(
-    resolveMediaUrl(imageSrc, "/images/shopping/promotional/fallback-product.jpg")
-  );
+  const FALLBACK_IMAGE = "/images/shopping/promotional/fallback-product.jpg";
+  const resolved = resolveMediaUrl(imageSrc, FALLBACK_IMAGE);
+  const [src, setSrc] = useState(resolved);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    setSrc(resolved);
+  }, [resolved]);
+
+  useEffect(() => {
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth === 0) {
+      setSrc(FALLBACK_IMAGE);
+    }
+  }, [src]);
 
   return (
     <Link
@@ -29,10 +40,16 @@ export function MobileCategoryItem({ label, href, imageSrc, isAllOption = false 
       ) : (
         <div className="aspect-square h-[54px] w-[54px] overflow-hidden rounded-full border border-slate-200/80 bg-slate-50 transition group-active:scale-95 min-[375px]:h-[58px] min-[375px]:w-[58px]">
           <img
+            ref={imgRef}
             src={src}
             alt={label}
+            width={64}
+            height={64}
             loading="eager"
-            onError={() => setSrc("/images/shopping/promotional/fallback-product.jpg")}
+            decoding="async"
+            onError={() => {
+              if (src !== FALLBACK_IMAGE) setSrc(FALLBACK_IMAGE);
+            }}
             className="h-full w-full rounded-full object-cover"
           />
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,11 +15,22 @@ export function ProductCard({ product }: { product: Product }) {
   const { user } = useAuth();
   const router = useRouter();
   const qc = useQueryClient();
-  const [imgSrc, setImgSrc] = useState(
-    resolveMediaUrl(product.primary_image, "/images/shopping/promotional/fallback-product.jpg")
-  );
+  const FALLBACK_IMAGE = "/images/shopping/promotional/fallback-product.jpg";
+  const resolvedInitial = resolveMediaUrl(product.primary_image, FALLBACK_IMAGE);
+  const [imgSrc, setImgSrc] = useState(resolvedInitial);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [added, setAdded] = useState(false);
   const [wishlisted, setWishlisted] = useState(false);
+
+  useEffect(() => {
+    setImgSrc(resolvedInitial);
+  }, [resolvedInitial]);
+
+  useEffect(() => {
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth === 0) {
+      setImgSrc(FALLBACK_IMAGE);
+    }
+  }, [imgSrc]);
 
   const mrpNum = product.mrp ? Number(product.mrp) : 0;
   const priceNum = Number(product.price);
@@ -66,13 +77,19 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <article className="group flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg">
       <Link href={`/shopping/product/${product.slug || product.id}`} className="block min-w-0">
-        <div className="relative aspect-square w-full overflow-hidden bg-white p-1.5 sm:p-2">
+        <div className="relative aspect-square w-full overflow-hidden bg-slate-50">
           <img
+            ref={imgRef}
             src={imgSrc}
             alt={product.title}
+            width={400}
+            height={400}
             loading="lazy"
-            onError={() => setImgSrc("/images/shopping/promotional/fallback-product.jpg")}
-            className="h-full w-full rounded-xl object-contain transition duration-300 group-hover:scale-105"
+            decoding="async"
+            onError={() => {
+              if (imgSrc !== FALLBACK_IMAGE) setImgSrc(FALLBACK_IMAGE);
+            }}
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
           />
 
           {discount >= 5 && (

@@ -33,8 +33,11 @@ interface ShoppingHomeData {
   handloom_local: Product[];
   featured_sellers: ShoppingSeller[];
   recent_products: Product[];
+  recommended_products?: Product[];
   coupons: { code: string; description: string }[];
 }
+
+const FALLBACK_SHOPPING_IMG = "/images/shopping/promotional/fallback-product.jpg";
 
 const HERO_CAMPAIGNS = [
   {
@@ -45,8 +48,8 @@ const HERO_CAMPAIGNS = [
     href: "/shopping/products?is_handloom=1",
     secondaryCta: "Browse Sarees",
     secondaryHref: "/shopping/products?category=sarees",
-    image: "/images/shopping/hero/indian-handloom.jpg",
-    mobileImage: "/images/shopping/hero/indian-handloom-mobile.jpg",
+    image: "/images/shopping/banners/indian-handloom.jpg",
+    mobileImage: "/images/shopping/banners/indian-handloom-mobile.jpg",
   },
   {
     badge: "ELECTRONICS FESTIVAL",
@@ -56,8 +59,8 @@ const HERO_CAMPAIGNS = [
     href: "/shopping/products?category=electronics",
     secondaryCta: "Browse Mobiles",
     secondaryHref: "/shopping/products?category=mobiles",
-    image: "/images/shopping/hero/electronics-festival.jpg",
-    mobileImage: "/images/shopping/hero/electronics-festival-mobile.jpg",
+    image: "/images/shopping/banners/electronics-festival.jpg",
+    mobileImage: "/images/shopping/banners/electronics-festival-mobile.jpg",
   },
   {
     badge: "FASHION & LIFESTYLE",
@@ -67,8 +70,8 @@ const HERO_CAMPAIGNS = [
     href: "/shopping/products?category=fashion",
     secondaryCta: "Men's Wear",
     secondaryHref: "/shopping/products?category=mens-clothing",
-    image: "/images/shopping/hero/fashion-collection.jpg",
-    mobileImage: "/images/shopping/hero/fashion-collection-mobile.jpg",
+    image: "/images/shopping/banners/fashion-collection.jpg",
+    mobileImage: "/images/shopping/banners/fashion-collection-mobile.jpg",
   },
   {
     badge: "HOME & KITCHEN",
@@ -78,8 +81,8 @@ const HERO_CAMPAIGNS = [
     href: "/shopping/products?category=home-kitchen",
     secondaryCta: "Explore Furniture",
     secondaryHref: "/shopping/products?category=furniture",
-    image: "/images/shopping/hero/home-kitchen.jpg",
-    mobileImage: "/images/shopping/hero/home-kitchen-mobile.jpg",
+    image: "/images/shopping/banners/home-kitchen.jpg",
+    mobileImage: "/images/shopping/banners/home-kitchen-mobile.jpg",
   },
   {
     badge: "GROCERY & ORGANIC PRODUCTS",
@@ -89,8 +92,8 @@ const HERO_CAMPAIGNS = [
     href: "/shopping/products?category=grocery",
     secondaryCta: "Daily Deals",
     secondaryHref: "/shopping/products?is_deal=1",
-    image: "/images/shopping/hero/grocery-organic.jpg",
-    mobileImage: "/images/shopping/hero/grocery-organic-mobile.jpg",
+    image: "/images/shopping/banners/grocery-organic.jpg",
+    mobileImage: "/images/shopping/banners/grocery-organic-mobile.jpg",
   },
 ];
 
@@ -123,6 +126,7 @@ export function ShoppingHomepageClient({ initialData }: { initialData: ShoppingH
   const handloom = data?.handloom_local || [];
   const sellers = data?.featured_sellers || [];
   const recent = data?.recent_products || [];
+  const recommended = data?.recommended_products || bestSellers;
   const coupons = data?.coupons || [];
 
   const goPrev = () => {
@@ -159,6 +163,9 @@ export function ShoppingHomepageClient({ initialData }: { initialData: ShoppingH
                 key={`mob-${currentSlide.badge}`}
                 src={currentSlide.mobileImage}
                 alt={currentSlide.title}
+                onError={(e) => {
+                  e.currentTarget.src = FALLBACK_SHOPPING_IMG;
+                }}
                 className="absolute inset-0 h-full w-full object-cover object-right transition-opacity duration-500"
               />
               <div className="absolute inset-0 bg-gradient-to-r from-[#081A33] via-[#0B2242]/80 to-transparent" />
@@ -221,6 +228,9 @@ export function ShoppingHomepageClient({ initialData }: { initialData: ShoppingH
                 key={`desk-${currentSlide.badge}`}
                 src={currentSlide.image}
                 alt={currentSlide.title}
+                onError={(e) => {
+                  e.currentTarget.src = FALLBACK_SHOPPING_IMG;
+                }}
                 className="absolute inset-0 h-full w-full object-cover object-right transition-opacity duration-500"
               />
               <div className="absolute inset-0 bg-gradient-to-r from-[#091D36]/95 via-[#0E284D]/55 to-transparent" />
@@ -324,9 +334,15 @@ export function ShoppingHomepageClient({ initialData }: { initialData: ShoppingH
               >
                 <div className="aspect-square h-20 w-20 overflow-hidden rounded-full bg-slate-100 ring-2 ring-slate-100 shadow-sm transition duration-200 group-hover:-translate-y-0.5 group-hover:ring-[#1769AA] lg:h-[88px] lg:w-[88px] xl:h-24 xl:w-24">
                   <img
-                    src={resolveMediaUrl(cat.image_url, "/images/shopping/promotional/fallback-product.jpg")}
+                    src={resolveMediaUrl(cat.image_url, FALLBACK_SHOPPING_IMG)}
                     alt={cat.name}
+                    width={96}
+                    height={96}
                     loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      e.currentTarget.src = FALLBACK_SHOPPING_IMG;
+                    }}
                     className="h-full w-full rounded-full object-cover transition duration-300 group-hover:scale-105"
                   />
                 </div>
@@ -414,7 +430,7 @@ export function ShoppingHomepageClient({ initialData }: { initialData: ShoppingH
               Explore Collection →
             </Link>
           </div>
-          <MobileProductGrid products={handloom.slice(0, 5)} />
+          <MobileProductGrid products={handloom.slice(0, 6)} />
         </div>
       </section>
 
@@ -436,9 +452,13 @@ export function ShoppingHomepageClient({ initialData }: { initialData: ShoppingH
               <div>
                 <div className="relative h-32 w-full overflow-hidden bg-slate-100">
                   <img
-                    src={resolveMediaUrl(s.logo_url, "/images/shopping/promotional/fallback-product.jpg")}
+                    src={resolveMediaUrl(s.logo_url, FALLBACK_SHOPPING_IMG)}
                     alt={s.store_name}
                     loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      e.currentTarget.src = FALLBACK_SHOPPING_IMG;
+                    }}
                     className="h-full w-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-transparent" />
@@ -467,10 +487,16 @@ export function ShoppingHomepageClient({ initialData }: { initialData: ShoppingH
                           className="rounded-xl border border-slate-100 bg-slate-50 p-1.5 text-center hover:border-blue-200"
                         >
                           <img
-                            src={resolveMediaUrl(fp.primary_image, "/images/shopping/promotional/fallback-product.jpg")}
+                            src={resolveMediaUrl(fp.primary_image, FALLBACK_SHOPPING_IMG)}
                             alt={fp.title}
+                            width={120}
+                            height={120}
                             loading="lazy"
-                            className="aspect-square w-full rounded-lg bg-white object-contain"
+                            decoding="async"
+                            onError={(e) => {
+                              e.currentTarget.src = FALLBACK_SHOPPING_IMG;
+                            }}
+                            className="aspect-square w-full rounded-lg bg-white object-cover"
                           />
                           <p className="mt-1 truncate text-[10px] font-bold text-[#123B63]">{formatINR(fp.price)}</p>
                         </Link>
@@ -493,12 +519,20 @@ export function ShoppingHomepageClient({ initialData }: { initialData: ShoppingH
         </div>
       </section>
 
-      {/* RECENTLY ADDED PRODUCTS */}
+      {/* TRENDING PRODUCTS */}
       <ProductSection
-        title="Trending & Recently Added Products"
-        subtitle="Freshly approved arrivals on DealBay Shopping"
+        title="Trending Products"
+        subtitle="Freshly approved & trending arrivals on DealBay Shopping"
         href="/shopping/products?sort=newest"
         products={recent.slice(0, 10)}
+      />
+
+      {/* RECOMMENDED PRODUCTS */}
+      <ProductSection
+        title="Recommended Products"
+        subtitle="Top-rated customer picks recommended across India"
+        href="/shopping/products?sort=rating"
+        products={recommended.slice(0, 10)}
       />
 
       {/* SHOPPING BENEFITS */}

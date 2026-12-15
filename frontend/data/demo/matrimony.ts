@@ -28,7 +28,7 @@ export const DEMO_MATRIMONY_PROFILES: DemoMatrimonyProfile[] = [
     is_demo: true,
     is_verified: true,
     is_mutual_match: false,
-    primary_photo: "/images/matrimony/female-1.png",
+    primary_photo: "/images/matrimony/profiles/female-1.png",
   },
   {
     id: 402,
@@ -53,7 +53,7 @@ export const DEMO_MATRIMONY_PROFILES: DemoMatrimonyProfile[] = [
     is_demo: true,
     is_verified: true,
     is_mutual_match: false,
-    primary_photo: "/images/matrimony/male-1.png",
+    primary_photo: "/images/matrimony/profiles/male-1.png",
   },
   {
     id: 403,
@@ -78,7 +78,7 @@ export const DEMO_MATRIMONY_PROFILES: DemoMatrimonyProfile[] = [
     is_demo: true,
     is_verified: true,
     is_mutual_match: false,
-    primary_photo: "/images/matrimony/female-2.png",
+    primary_photo: "/images/matrimony/profiles/female-2.png",
   },
   {
     id: 404,
@@ -103,7 +103,7 @@ export const DEMO_MATRIMONY_PROFILES: DemoMatrimonyProfile[] = [
     is_demo: true,
     is_verified: true,
     is_mutual_match: false,
-    primary_photo: "/images/matrimony/male-2.png",
+    primary_photo: "/images/matrimony/profiles/male-2.png",
   },
   {
     id: 405,
@@ -128,7 +128,7 @@ export const DEMO_MATRIMONY_PROFILES: DemoMatrimonyProfile[] = [
     is_demo: true,
     is_verified: true,
     is_mutual_match: false,
-    primary_photo: "/images/matrimony/female-1.png",
+    primary_photo: "/images/matrimony/profiles/female-1.png",
   },
   {
     id: 406,
@@ -153,7 +153,7 @@ export const DEMO_MATRIMONY_PROFILES: DemoMatrimonyProfile[] = [
     is_demo: true,
     is_verified: true,
     is_mutual_match: false,
-    primary_photo: "/images/matrimony/male-1.png",
+    primary_photo: "/images/matrimony/profiles/male-1.png",
   },
   {
     id: 407,
@@ -178,7 +178,7 @@ export const DEMO_MATRIMONY_PROFILES: DemoMatrimonyProfile[] = [
     is_demo: true,
     is_verified: true,
     is_mutual_match: false,
-    primary_photo: "/images/matrimony/female-2.png",
+    primary_photo: "/images/matrimony/profiles/female-2.png",
   },
   {
     id: 408,
@@ -203,7 +203,7 @@ export const DEMO_MATRIMONY_PROFILES: DemoMatrimonyProfile[] = [
     is_demo: true,
     is_verified: true,
     is_mutual_match: false,
-    primary_photo: "/images/matrimony/male-2.png",
+    primary_photo: "/images/matrimony/profiles/male-2.png",
   },
   {
     id: 409,
@@ -228,7 +228,7 @@ export const DEMO_MATRIMONY_PROFILES: DemoMatrimonyProfile[] = [
     is_demo: true,
     is_verified: true,
     is_mutual_match: false,
-    primary_photo: "/images/matrimony/female-1.png",
+    primary_photo: "/images/matrimony/profiles/female-1.png",
   },
   {
     id: 410,
@@ -253,7 +253,7 @@ export const DEMO_MATRIMONY_PROFILES: DemoMatrimonyProfile[] = [
     is_demo: true,
     is_verified: true,
     is_mutual_match: false,
-    primary_photo: "/images/matrimony/male-1.png",
+    primary_photo: "/images/matrimony/profiles/male-1.png",
   },
   {
     id: 411,
@@ -278,7 +278,7 @@ export const DEMO_MATRIMONY_PROFILES: DemoMatrimonyProfile[] = [
     is_demo: true,
     is_verified: true,
     is_mutual_match: false,
-    primary_photo: "/images/matrimony/female-2.png",
+    primary_photo: "/images/matrimony/profiles/female-2.png",
   },
   {
     id: 412,
@@ -303,6 +303,6 @@ export const DEMO_MATRIMONY_PROFILES: DemoMatrimonyProfile[] = [
     is_demo: true,
     is_verified: true,
     is_mutual_match: false,
-    primary_photo: "/images/matrimony/male-2.png",
+    primary_photo: "/images/matrimony/profiles/male-2.png",
   },
 ];

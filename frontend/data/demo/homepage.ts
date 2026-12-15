@@ -26,14 +26,14 @@ export function getStaticHomepageData() {
       {
         id: 901,
         title: "Mega Electronics & 5G Smartphone Offers — Up to 35% Off",
-        image_url: "/images/shopping/banners/hero-electronics.png",
+        image_url: "/images/shopping/banners/electronics-festival.jpg",
         target_url: "/shopping/products?category=electronics",
         placement: "homepage_banner",
       },
       {
         id: 902,
         title: "Authentic Indian Handloom Sarees Direct from Weavers",
-        image_url: "/images/shopping/banners/hero-handloom.png",
+        image_url: "/images/shopping/banners/indian-handloom.jpg",
         target_url: "/shopping/products?is_handloom=1",
         placement: "homepage_banner",
       },
@@ -53,8 +53,11 @@ export function getStaticShoppingHomeData() {
   const homeKitchen = DEMO_SHOPPING_PRODUCTS_30.filter((p) =>
     ["home-kitchen", "furniture", "grocery"].includes(p.category_slug)
   );
-  const handloom = DEMO_SHOPPING_PRODUCTS_30.filter((p) => p.is_handloom).slice(0, 5);
+  const handloom = DEMO_SHOPPING_PRODUCTS_30.filter((p) => p.is_handloom).slice(0, 6);
   const recent = [...DEMO_SHOPPING_PRODUCTS_30].sort((a, b) => b.id - a.id).slice(0, 10);
+  const recommended = [...DEMO_SHOPPING_PRODUCTS_30]
+    .sort((a, b) => Number(b.rating_avg || 0) - Number(a.rating_avg || 0))
+    .slice(0, 10);
 
   return {
     categories: DEMO_SHOPPING_CATEGORIES,
@@ -66,6 +69,7 @@ export function getStaticShoppingHomeData() {
     handloom_local: handloom,
     featured_sellers: DEMO_SHOPPING_SELLERS,
     recent_products: recent,
+    recommended_products: recommended,
     coupons: DEMO_COUPONS.map((c) => ({ code: c.code, description: c.description })),
   };
 }
