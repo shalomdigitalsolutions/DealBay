@@ -1,6 +1,7 @@
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -11,17 +12,26 @@ def env_bool(name: str, default: bool = False) -> bool:
     return os.getenv(name, str(default)).strip().lower() in {"1", "true", "yes", "on"}
 
 
+def env_csv(name: str, default: str = "") -> list[str]:
+    return [item.strip().rstrip("/") for item in os.getenv(name, default).split(",") if item.strip()]
+
+
 SECRET_KEY = os.getenv(
     "DJANGO_SECRET_KEY",
     "dealbay-dev-insecure-key-change-before-production-deployment-2026",
 )
 DEBUG = env_bool("DJANGO_DEBUG", True)
 
-ALLOWED_HOSTS = [
-    h.strip()
-    for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
-    if h.strip()
-]
+ALLOWED_HOSTS = [h.strip() for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+
+# Automatically trust Railway runtime domains and Railway internal healthcheck host
+RAILWAY_PUBLIC_DOMAIN = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
+RAILWAY_PRIVATE_DOMAIN = os.getenv("RAILWAY_PRIVATE_DOMAIN", "").strip()
+for _host in (RAILWAY_PUBLIC_DOMAIN, RAILWAY_PRIVATE_DOMAIN):
+    if _host and _host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_host)
+if (os.getenv("RAILWAY_ENVIRONMENT") or RAILWAY_PUBLIC_DOMAIN) and "healthcheck.railway.app" not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append("healthcheck.railway.app")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -86,7 +96,10 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
+# Database: MySQL 8 in production (supports DB_* vars, Railway MYSQL* vars, or MYSQL_URL)
 DB_ENGINE = os.getenv("DB_ENGINE", "mysql").strip().lower()
+DB_CONN_MAX_AGE = int(os.getenv("DB_CONN_MAX_AGE", "60"))
+
 if DB_ENGINE == "sqlite":
     DATABASES = {
         "default": {
@@ -95,14 +108,31 @@ if DB_ENGINE == "sqlite":
         }
     }
 else:
+    mysql_url = os.getenv("MYSQL_URL", "").strip() or os.getenv("DATABASE_URL", "").strip()
+    if mysql_url.startswith("mysql"):
+        parsed = urlparse(mysql_url)
+        db_name = unquote((parsed.path or "").lstrip("/")) or os.getenv("DB_NAME", "dealbay_db")
+        db_user = unquote(parsed.username or "") or os.getenv("DB_USER", "dealbay_user")
+        db_password = unquote(parsed.password or "") or os.getenv("DB_PASSWORD", "")
+        db_host = parsed.hostname or os.getenv("DB_HOST", "127.0.0.1")
+        db_port = str(parsed.port or os.getenv("DB_PORT", "3306"))
+    else:
+        db_name = os.getenv("DB_NAME") or os.getenv("MYSQLDATABASE") or "dealbay_db"
+        db_user = os.getenv("DB_USER") or os.getenv("MYSQLUSER") or "dealbay_user"
+        db_password = os.getenv("DB_PASSWORD") or os.getenv("MYSQLPASSWORD") or ""
+        db_host = os.getenv("DB_HOST") or os.getenv("MYSQLHOST") or "127.0.0.1"
+        db_port = os.getenv("DB_PORT") or os.getenv("MYSQLPORT") or "3306"
+
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.mysql",
-            "NAME": os.getenv("DB_NAME", "dealbay_db"),
-            "USER": os.getenv("DB_USER", "dealbay_user"),
-            "PASSWORD": os.getenv("DB_PASSWORD", ""),
-            "HOST": os.getenv("DB_HOST", "127.0.0.1"),
-            "PORT": os.getenv("DB_PORT", "3306"),
+            "NAME": db_name,
+            "USER": db_user,
+            "PASSWORD": db_password,
+            "HOST": db_host,
+            "PORT": str(db_port),
+            "CONN_MAX_AGE": DB_CONN_MAX_AGE,
+            "CONN_HEALTH_CHECKS": True,
             "OPTIONS": {
                 "charset": "utf8mb4",
                 "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
@@ -129,21 +159,35 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+    },
+}
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# CORS & CSRF
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
-CORS_ALLOWED_ORIGINS = [
-    o.strip()
-    for o in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
-    if o.strip()
+# CORS & CSRF (supports Vercel production domain and Railway HTTPS origin)
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000").strip().rstrip("/")
+CORS_ALLOWED_ORIGINS = env_csv("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+if FRONTEND_URL and FRONTEND_URL not in CORS_ALLOWED_ORIGINS:
+    CORS_ALLOWED_ORIGINS.append(FRONTEND_URL)
+
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r.strip() for r in os.getenv("CORS_ALLOWED_ORIGIN_REGEXES", "").split(",") if r.strip()
 ]
 CORS_ALLOW_CREDENTIALS = True
-CSRF_TRUSTED_ORIGINS = [
-    o.strip()
-    for o in os.getenv("CSRF_TRUSTED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
-    if o.strip()
-]
+
+CSRF_TRUSTED_ORIGINS = env_csv("CSRF_TRUSTED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+if FRONTEND_URL and FRONTEND_URL not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append(FRONTEND_URL)
+if RAILWAY_PUBLIC_DOMAIN:
+    railway_https = f"https://{RAILWAY_PUBLIC_DOMAIN}"
+    if railway_https not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(railway_https)
 
 # Caching
 USE_REDIS = env_bool("USE_REDIS", False)
@@ -225,19 +269,42 @@ RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "")
 RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "")
 RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
 
-# Cloudinary
+# Cloudinary (supports either CLOUDINARY_URL or separate CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET)
 USE_CLOUDINARY = env_bool("USE_CLOUDINARY", False)
-CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "")
-CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY", "")
-CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "")
+CLOUDINARY_URL = os.getenv("CLOUDINARY_URL", "").strip()
+if CLOUDINARY_URL.startswith("cloudinary://"):
+    _parsed_cl = urlparse(CLOUDINARY_URL)
+    CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "") or (_parsed_cl.hostname or "")
+    CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY", "") or unquote(_parsed_cl.username or "")
+    CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "") or unquote(_parsed_cl.password or "")
+else:
+    CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "")
+    CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY", "")
+    CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "")
 
 # Upload constraints
 MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_DOCUMENT_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".doc", ".docx"}
 
-# Security hardening in production
+# Logging for Railway / Gunicorn stdout
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console": {"class": "logging.StreamHandler"},
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": os.getenv("DJANGO_LOG_LEVEL", "INFO"),
+    },
+}
+
+# Security hardening in production (behind Railway TLS proxy)
 if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    USE_X_FORWARDED_HOST = True
+    SECURE_SSL_REDIRECT = env_bool("DJANGO_SECURE_SSL_REDIRECT", False)
     SECURE_BROWSER_XSS_FILTER = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SESSION_COOKIE_SECURE = True

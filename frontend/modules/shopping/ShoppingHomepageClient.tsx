@@ -359,7 +359,7 @@ export function ShoppingHomepageClient({ initialData }: { initialData: ShoppingH
             </Link>
           </div>
 
-          <MobileProductGrid products={deals.slice(0, 5)} />
+          <MobileProductGrid products={deals.slice(0, 10)} />
         </div>
       </section>
 
@@ -368,7 +368,7 @@ export function ShoppingHomepageClient({ initialData }: { initialData: ShoppingH
         title="Best Selling Products"
         subtitle="Top-rated customer favorites across India"
         href="/shopping/products?sort=popularity"
-        products={bestSellers.slice(0, 8)}
+        products={bestSellers.slice(0, 10)}
       />
 
       {/* ELECTRONICS COLLECTION */}
@@ -430,7 +430,7 @@ export function ShoppingHomepageClient({ initialData }: { initialData: ShoppingH
           </Link>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:grid-cols-2 lg:grid-cols-4">
           {sellers.map((s) => (
             <div key={s.id} className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div>
@@ -495,10 +495,10 @@ export function ShoppingHomepageClient({ initialData }: { initialData: ShoppingH
 
       {/* RECENTLY ADDED PRODUCTS */}
       <ProductSection
-        title="Recently Added Products"
+        title="Trending & Recently Added Products"
         subtitle="Freshly approved arrivals on DealBay Shopping"
         href="/shopping/products?sort=newest"
-        products={recent.slice(0, 5)}
+        products={recent.slice(0, 10)}
       />
 
       {/* SHOPPING BENEFITS */}

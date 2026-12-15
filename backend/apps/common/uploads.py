@@ -30,17 +30,16 @@ def validate_uploaded_file(file_obj, kind: str = "image"):
 
 def store_uploaded_file(file_obj, folder: str = "general", kind: str = "image") -> str:
     ext = validate_uploaded_file(file_obj, kind=kind)
-    if (
-        settings.USE_CLOUDINARY
-        and cloudinary is not None
-        and settings.CLOUDINARY_CLOUD_NAME
-        and settings.CLOUDINARY_API_KEY
-        and settings.CLOUDINARY_API_SECRET
-    ):
+    if settings.USE_CLOUDINARY:
+        if cloudinary is None:
+            raise ValidationError("Cloudinary package is not installed on the server.")
+        if not (settings.CLOUDINARY_CLOUD_NAME and settings.CLOUDINARY_API_KEY and settings.CLOUDINARY_API_SECRET):
+            raise ValidationError("Cloudinary credentials are missing while USE_CLOUDINARY=True.")
         cloudinary.config(
             cloud_name=settings.CLOUDINARY_CLOUD_NAME,
             api_key=settings.CLOUDINARY_API_KEY,
             api_secret=settings.CLOUDINARY_API_SECRET,
+            secure=True,
         )
         res = cloudinary.uploader.upload(
             file_obj,

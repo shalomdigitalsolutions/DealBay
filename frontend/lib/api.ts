@@ -82,6 +82,13 @@ export async function apiRequest<T>(
   options: RequestInit & { skipAuth?: boolean; isFormData?: boolean } = {}
 ): Promise<T> {
   const { skipAuth = false, isFormData = false, headers: customHeaders, ...rest } = options;
+
+  const { USE_STATIC_DATA } = await import("@/lib/config");
+  if (USE_STATIC_DATA) {
+    const { handleStaticApiRequest } = await import("@/data/demo/service");
+    const method = (rest.method || "GET").toUpperCase();
+    return handleStaticApiRequest<T>(method, path, isFormData ? undefined : rest.body);
+  }
   const headers: Record<string, string> = {};
   if (!isFormData) {
     headers["Content-Type"] = "application/json";

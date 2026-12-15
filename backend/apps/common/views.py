@@ -1,3 +1,4 @@
+from django.db import connection
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, serializers, status
@@ -54,10 +55,22 @@ class ReportSerializer(serializers.ModelSerializer):
 
 
 class HealthCheckView(APIView):
+    """Health check endpoint for Railway and uptime monitors; verifies DB connectivity."""
+
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
-        return Response({"status": "ok", "service": "DealBay API", "version": "1.0.0"})
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
+                cursor.fetchone()
+            db_status = "connected"
+        except Exception:
+            return Response(
+                {"status": "error", "service": "DealBay API", "database": "unreachable"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        return Response({"status": "ok", "service": "DealBay API", "version": "1.0.0", "database": db_status})
 
 
 class FileUploadView(APIView):

@@ -1,0 +1,71 @@
+import { DEMO_B2B_SUPPLIERS } from "./b2b";
+import { DEMO_COURSES } from "./education";
+import { DEMO_JOBS } from "./jobs";
+import { DEMO_MATRIMONY_PROFILES } from "./matrimony";
+import { DEMO_SERVICES } from "./services";
+import {
+  DEMO_COUPONS,
+  DEMO_SHOPPING_CATEGORIES,
+  DEMO_SHOPPING_PRODUCTS_30,
+  DEMO_SHOPPING_SELLERS,
+} from "./shopping";
+
+export function getStaticHomepageData() {
+  const trendingProducts = [...DEMO_SHOPPING_PRODUCTS_30]
+    .sort((a, b) => (b.sold_count ?? 0) - (a.sold_count ?? 0))
+    .slice(0, 8);
+  return {
+    popular_categories: DEMO_SHOPPING_CATEGORIES.slice(0, 8),
+    trending_products: trendingProducts.length >= 6 ? trendingProducts : DEMO_SHOPPING_PRODUCTS_30.slice(0, 8),
+    featured_businesses: DEMO_B2B_SUPPLIERS.slice(0, 6),
+    latest_jobs: DEMO_JOBS.slice(0, 6),
+    featured_matrimony: DEMO_MATRIMONY_PROFILES.slice(0, 4),
+    popular_services: DEMO_SERVICES.slice(0, 6),
+    trending_courses: DEMO_COURSES.slice(0, 6),
+    advertisements: [
+      {
+        id: 901,
+        title: "Mega Electronics & 5G Smartphone Offers — Up to 35% Off",
+        image_url: "/images/shopping/banners/hero-electronics.png",
+        target_url: "/shopping/products?category=electronics",
+        placement: "homepage_banner",
+      },
+      {
+        id: 902,
+        title: "Authentic Indian Handloom Sarees Direct from Weavers",
+        image_url: "/images/shopping/banners/hero-handloom.png",
+        target_url: "/shopping/products?is_handloom=1",
+        placement: "homepage_banner",
+      },
+    ],
+  };
+}
+
+export function getStaticShoppingHomeData() {
+  const deals = DEMO_SHOPPING_PRODUCTS_30.filter((p) => p.is_deal_of_day).slice(0, 10);
+  const bestSellers = DEMO_SHOPPING_PRODUCTS_30.filter((p) => p.is_bestseller).slice(0, 10);
+  const electronics = DEMO_SHOPPING_PRODUCTS_30.filter((p) =>
+    ["electronics", "mobiles", "laptops"].includes(p.category_slug)
+  );
+  const fashion = DEMO_SHOPPING_PRODUCTS_30.filter((p) =>
+    ["fashion", "mens-clothing", "womens-clothing", "sarees", "footwear"].includes(p.category_slug)
+  );
+  const homeKitchen = DEMO_SHOPPING_PRODUCTS_30.filter((p) =>
+    ["home-kitchen", "furniture", "grocery"].includes(p.category_slug)
+  );
+  const handloom = DEMO_SHOPPING_PRODUCTS_30.filter((p) => p.is_handloom).slice(0, 5);
+  const recent = [...DEMO_SHOPPING_PRODUCTS_30].sort((a, b) => b.id - a.id).slice(0, 10);
+
+  return {
+    categories: DEMO_SHOPPING_CATEGORIES,
+    deals_of_the_day: deals,
+    best_sellers: bestSellers,
+    electronics,
+    fashion,
+    home_kitchen: homeKitchen,
+    handloom_local: handloom,
+    featured_sellers: DEMO_SHOPPING_SELLERS,
+    recent_products: recent,
+    coupons: DEMO_COUPONS.map((c) => ({ code: c.code, description: c.description })),
+  };
+}
