@@ -3,10 +3,12 @@
 @tailwind utilities;
 
 @layer base {
+  html,
   body {
     background-color: #F7F9FC;
-    color: #1F2937;
+    color: #07165B;
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
   }
 }
 
@@ -15,23 +17,27 @@
 }
 
 .dealbay-card {
-  @apply rounded-2xl border border-slate-200/80 bg-white shadow-card transition-all duration-200;
+  @apply rounded-[20px] border border-slate-200/70 bg-white shadow-card transition-all duration-200;
 }
 
 .dealbay-card-hover {
-  @apply dealbay-card hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-card-hover;
+  @apply dealbay-card hover:-translate-y-0.5 hover:border-[#0879E8]/35 hover:shadow-card-hover;
 }
 
 .dealbay-btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#1769AA] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#123B63] disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0879E8] to-[#0557B8] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:from-[#0768C9] hover:to-[#07165B] disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+.dealbay-btn-orange {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FF7A00] to-[#FF5500] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60;
 }
 
 .dealbay-btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#1769AA]/25 bg-[#EAF3FC] px-5 py-2.5 text-sm font-semibold text-[#1769AA] transition hover:bg-[#1769AA] hover:text-white disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-[#0879E8]/25 bg-[#E7F6FF] px-5 py-2.5 text-sm font-bold text-[#07165B] transition hover:bg-[#0879E8] hover:text-white disabled:cursor-not-allowed disabled:opacity-60;
 }
 
 .dealbay-input {
-  @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1769AA] focus:outline-none focus:ring-2 focus:ring-[#1769AA]/20;
+  @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#07165B] placeholder:text-slate-400 focus:border-[#0879E8] focus:outline-none focus:ring-2 focus:ring-[#0879E8]/20;
 }
 
 .no-scrollbar {

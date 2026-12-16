@@ -1,30 +1,24 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   BadgeCheck,
-  Briefcase,
-  Building2,
-  GraduationCap,
-  HeartHandshake,
-  MapPin,
+  ChevronLeft,
+  ChevronRight,
   PlusCircle,
-  Search,
   Shield,
-  ShoppingBag,
   Star,
-  Wrench,
 } from "lucide-react";
 import { getStaticHomepageData } from "@/data/demo/homepage";
 import { api } from "@/lib/api";
 import { USE_STATIC_DATA } from "@/lib/config";
-import { useAuth } from "@/lib/auth";
 import { formatINR, formatSalaryLPA, resolveMediaUrl } from "@/lib/utilities";
 import { PostAdModal } from "@/components/modals/PostAdModal";
+import { DEALBAY_SERVICES } from "@/data/servicesNav";
+import { ServiceCard } from "@/components/common/ServiceCard";
 import type {
   Advertisement,
   BusinessProfile,
@@ -46,68 +40,44 @@ interface HomepageData {
   advertisements: Advertisement[];
 }
 
-const MODULE_CARDS = [
+const HERO_SLIDES = [
   {
-    title: "Shopping Marketplace",
-    desc: "Electronics, handloom fashion, home essentials & verified Indian retail sellers.",
-    href: "/shopping",
-    image: "/images/modules/shopping.png",
-    icon: ShoppingBag,
-    badge: "Retail & Deals",
-    accent: "bg-blue-50 text-[#1769AA]",
+    id: 0,
+    line1: "Big Deals",
+    line2: "Better Living",
+    pill: "Shop • Work • Learn • Grow",
+    subtitle: "Everything you need across Shopping, B2B Wholesale, Jobs, Matrimony, Local Services & Training.",
+    ctaLabel: "Browse Deals",
+    ctaHref: "/shopping",
+    image: "/images/banners/hero-slide-1.jpg",
+    alt: "Smiling Indian shopper holding smartphone on DealBay",
   },
   {
-    title: "B2B Marketplace",
-    desc: "Connect directly with manufacturers, wholesalers, MOQ pricing & RFQs.",
-    href: "/b2b",
-    image: "/images/modules/b2b.png",
-    icon: Building2,
-    badge: "Wholesale",
-    accent: "bg-indigo-50 text-indigo-700",
+    id: 1,
+    line1: "Grow Your",
+    line2: "Business Fast",
+    pill: "B2B • Wholesale • Bulk Orders",
+    subtitle: "Connect directly with verified Indian manufacturers, compare MOQ pricing & request GST quotations.",
+    ctaLabel: "Explore B2B",
+    ctaHref: "/b2b",
+    image: "/images/banners/hero-slide-2.jpg",
+    alt: "Indian business owner holding laptop and packages on DealBay B2B",
   },
   {
-    title: "Jobs & Recruitment",
-    desc: "Explore verified Indian tech, finance, design & operations careers.",
-    href: "/jobs",
-    image: "/images/modules/jobs.png",
-    icon: Briefcase,
-    badge: "Careers",
-    accent: "bg-sky-50 text-sky-700",
-  },
-  {
-    title: "Matrimony & Matchmaking",
-    desc: "Privacy-first matchmaking with photo controls and verified demo profiles.",
-    href: "/matrimony",
-    image: "/images/modules/matrimony.png",
-    icon: HeartHandshake,
-    badge: "Privacy Protected",
-    accent: "bg-rose-50 text-rose-700",
-  },
-  {
-    title: "Local Services",
-    desc: "Book trusted electricians, plumbers, AC technicians & home experts nearby.",
-    href: "/services",
-    image: "/images/modules/services.png",
-    icon: Wrench,
-    badge: "Instant Booking",
-    accent: "bg-amber-50 text-amber-700",
-  },
-  {
-    title: "Digital Skills & Training",
-    desc: "Upskill with practical Indian courses, quizzes & completion certificates.",
-    href: "/education",
-    image: "/images/modules/education.png",
-    icon: GraduationCap,
-    badge: "Courses",
-    accent: "bg-emerald-50 text-emerald-700",
+    id: 2,
+    line1: "Learn Skills",
+    line2: "Build Careers",
+    pill: "Courses • Jobs • Certifications",
+    subtitle: "Upskill with practical online courses, earn certifications, and apply to verified Indian employers.",
+    ctaLabel: "Start Learning",
+    ctaHref: "/education",
+    image: "/images/banners/hero-slide-3.jpg",
+    alt: "Indian professional with headphones and tablet learning on DealBay",
   },
 ];
 
 export function HomepageClient({ initialData }: { initialData: HomepageData | null }) {
-  const router = useRouter();
-  const { user } = useAuth();
-  const [heroQuery, setHeroQuery] = useState("");
-  const [heroCity, setHeroCity] = useState("");
+  const [slideIdx, setSlideIdx] = useState(0);
   const [postOpen, setPostOpen] = useState(false);
 
   const staticHome = getStaticHomepageData();
@@ -119,25 +89,16 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
     enabled: !USE_STATIC_DATA,
   });
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, []);
+
   const data = USE_STATIC_DATA ? staticHome : apiData || initialData || staticHome;
   const pickNonEmpty = <T,>(arr: T[] | undefined | null, fallback: T[]): T[] =>
     arr && arr.length > 0 ? arr : fallback;
-
-  const handleHeroSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const params = new URLSearchParams();
-    if (heroQuery.trim()) params.set("q", heroQuery.trim());
-    if (heroCity.trim()) params.set("city", heroCity.trim());
-    router.push(`/search?${params.toString()}`);
-  };
-
-  const handlePostAd = () => {
-    if (!user) {
-      router.push("/login?next=/dashboard/listings");
-      return;
-    }
-    setPostOpen(true);
-  };
 
   const categories = pickNonEmpty(data?.popular_categories, staticHome.popular_categories);
   const products = pickNonEmpty(data?.trending_products, staticHome.trending_products);
@@ -148,132 +109,139 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
   const courses = pickNonEmpty(data?.trending_courses, staticHome.trending_courses);
   const ads = pickNonEmpty(data?.advertisements, staticHome.advertisements);
 
+  const activeSlide = HERO_SLIDES[slideIdx];
+
   return (
-    <div className="pb-12">
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden border-b border-blue-100 bg-gradient-to-br from-[#EAF3FC] via-white to-[#F7F9FC]">
-        <div className="dealbay-container grid grid-cols-1 items-center gap-8 py-10 lg:grid-cols-12 lg:py-14">
-          <div className="lg:col-span-7">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-white px-3.5 py-1 text-xs font-semibold text-[#1769AA] shadow-sm">
-              <BadgeCheck className="h-4 w-4" /> India&apos;s Unified 6-in-1 Digital Marketplace
-            </span>
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#123B63] sm:text-5xl sm:leading-tight">
-              Everything You Need, <span className="text-[#1769AA]">All in One Place.</span>
-            </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-              Shop smarter, grow your business, find opportunities, discover services and learn new skills with DealBay —
-              powered by one secure common account.
-            </p>
+    <div className="bg-[#F7F9FC] pb-8">
+      {/* Promotional Hero Banner Section */}
+      <section className="mx-auto w-full max-w-7xl px-3.5 pt-2 sm:px-6 sm:pt-5 lg:px-8">
+        <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#0B8DF5] via-[#0879E8] to-[#044AB2] shadow-[0_8px_24px_rgba(8,121,232,0.26)] md:rounded-[26px]">
+          {/* Right-aligned studio promotional photo */}
+          <img
+            src={activeSlide.image}
+            alt={activeSlide.alt}
+            className="absolute inset-0 h-full w-full object-cover object-[76%_center] transition-opacity duration-500 sm:object-right"
+          />
 
-            {/* Hero Search */}
-            <form
-              onSubmit={handleHeroSearch}
-              className="mt-6 flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-card sm:flex-row"
-            >
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={heroQuery}
-                  onChange={(e) => setHeroQuery(e.target.value)}
-                  placeholder="Search smartphones, textiles, Python jobs, electricians..."
-                  className="w-full rounded-xl bg-transparent py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
-                />
-              </div>
-              <div className="relative sm:w-44">
-                <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={heroCity}
-                  onChange={(e) => setHeroCity(e.target.value)}
-                  placeholder="City (e.g. Hyderabad)"
-                  className="w-full rounded-xl border border-slate-100 bg-[#F7F9FC] py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
-                />
-              </div>
-              <button type="submit" className="dealbay-btn-primary shrink-0 px-6">
-                Search DealBay
-              </button>
-            </form>
+          {/* Smooth left-side blue gradient overlay so white text & yellow pill stay crisp while keeping the subject & phone clear */}
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-[62%] bg-gradient-to-r from-[#055CC2] via-[#0879E8]/85 to-transparent sm:w-[55%]" />
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link href="/explore" className="dealbay-btn-primary">
-                Browse Marketplace <ArrowRight className="h-4 w-4" />
-              </Link>
-              <button onClick={handlePostAd} className="dealbay-btn-secondary">
-                <PlusCircle className="h-4 w-4" /> Post Your Ad
-              </button>
+          {/* Banner Foreground Content */}
+          <div className="relative z-10 flex min-h-[156px] items-center px-4 py-4 sm:min-h-[210px] sm:px-8 md:min-h-[290px] md:px-12 lg:min-h-[330px]">
+            <div className="max-w-[63%] sm:max-w-[58%] md:max-w-lg">
+              <h1 className="text-[22px] font-black italic leading-[1.12] tracking-tight text-white drop-shadow-sm min-[390px]:text-[25px] sm:text-4xl lg:text-5xl">
+                {activeSlide.line1}
+                <br />
+                {activeSlide.line2}
+              </h1>
+
+              <div className="mt-2.5 inline-flex items-center rounded-full bg-[#FFD900] px-3 py-1 text-[10.5px] font-extrabold text-[#07165B] shadow-sm min-[390px]:text-[11.5px] sm:mt-4 sm:px-4 sm:py-1.5 sm:text-sm">
+                {activeSlide.pill}
+              </div>
+
+              {/* Desktop-only descriptive subtitle and CTA row */}
+              <p className="mt-3 hidden max-w-md text-sm font-medium leading-relaxed text-blue-50 md:block">
+                {activeSlide.subtitle}
+              </p>
+
+              <div className="mt-5 hidden flex-wrap items-center gap-3 md:flex">
+                <Link
+                  href={activeSlide.ctaHref}
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-extrabold text-[#07165B] shadow-md transition hover:bg-[#FFD900]"
+                >
+                  {activeSlide.ctaLabel} <ArrowRight className="h-4 w-4" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setPostOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#FF7A00] to-[#FF5500] px-5 py-2.5 text-sm font-extrabold text-white shadow-md transition hover:brightness-105"
+                >
+                  <PlusCircle className="h-4 w-4" /> Post Your Ad
+                </button>
+              </div>
             </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <div className="overflow-hidden rounded-3xl border border-blue-100 bg-white p-2 shadow-xl">
-              <img
-                src="/images/banners/hero-marketplace.png"
-                alt="DealBay multi-service Indian digital marketplace"
-                className="aspect-[16/10] w-full rounded-2xl object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Six Service Cards */}
-      <section className="dealbay-container mt-12">
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-          <div>
-            <h2 className="text-2xl font-bold text-[#123B63]">Six Services, One DealBay Account</h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Browse freely as a guest or sign in once to unlock every marketplace module.
-            </p>
-          </div>
-          <Link href="/explore" className="inline-flex items-center gap-1 text-sm font-semibold text-[#1769AA] hover:underline">
-            Explore all modules <ArrowRight className="h-4 w-4" />
-          </Link>
+          {/* Desktop Carousel Arrows */}
+          <button
+            type="button"
+            onClick={() => setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+            aria-label="Previous slide"
+            className="absolute left-3 top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#07165B] shadow-md transition hover:bg-white md:flex"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)}
+            aria-label="Next slide"
+            className="absolute right-3 top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#07165B] shadow-md transition hover:bg-white md:flex"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {MODULE_CARDS.map((card) => {
-            const Icon = card.icon;
+        {/* Three-Slide Carousel Indicators */}
+        <div className="mt-2.5 flex items-center justify-center gap-1.5 sm:mt-3.5 sm:gap-2" role="tablist" aria-label="Hero banner slides">
+          {HERO_SLIDES.map((s, idx) => {
+            const active = idx === slideIdx;
             return (
-              <Link key={card.href} href={card.href} className="dealbay-card-hover group flex flex-col overflow-hidden">
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
-                  <img
-                    src={card.image}
-                    alt={card.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
-                  <span
-                    className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold shadow-sm ${card.accent}`}
-                  >
-                    <Icon className="h-3.5 w-3.5" /> {card.badge}
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col justify-between p-5">
-                  <div>
-                    <h3 className="text-lg font-bold text-[#123B63] group-hover:text-[#1769AA]">{card.title}</h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{card.desc}</p>
-                  </div>
-                  <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#1769AA]">
-                    Explore <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-                  </div>
-                </div>
-              </Link>
+              <button
+                key={s.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={`Slide ${idx + 1}: ${s.line1} ${s.line2}`}
+                onClick={() => setSlideIdx(idx)}
+                className={`h-2 rounded-full transition-all ${
+                  active ? "w-2.5 bg-[#FF6500] sm:w-6" : "w-2 bg-slate-300 hover:bg-slate-400"
+                }`}
+              />
             );
           })}
         </div>
       </section>
 
-      {/* Popular Categories */}
+      {/* Our Services Section (Exact Match to Reference Screenshot) */}
+      <section className="mx-auto mt-3 w-full max-w-7xl px-3.5 sm:mt-7 sm:px-6 lg:px-8">
+        {/* Heading with Orange Horizontal Decorative Lines on Both Sides */}
+        <div className="flex items-center justify-center gap-3 sm:gap-4">
+          <span
+            aria-hidden="true"
+            className="h-[2.5px] flex-1 max-w-[90px] rounded-full bg-gradient-to-r from-transparent via-[#FF6500]/75 to-[#FF6500] sm:max-w-[160px]"
+          />
+          <h2 className="shrink-0 text-[18px] font-black tracking-tight text-[#07165B] sm:text-2xl">
+            Our Services
+          </h2>
+          <span
+            aria-hidden="true"
+            className="h-[2.5px] flex-1 max-w-[90px] rounded-full bg-gradient-to-l from-transparent via-[#FF6500]/75 to-[#FF6500] sm:max-w-[160px]"
+          />
+        </div>
+
+        {/* Six Service Cards: 2-Column Mobile Grid, 3-Column Tablet & Desktop Grid */}
+        <div className="mt-3.5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-5 md:grid-cols-3">
+          {DEALBAY_SERVICES.map((svc) => (
+            <ServiceCard key={svc.id} service={svc} />
+          ))}
+        </div>
+      </section>
+
+      {/* Popular Shopping Categories */}
       {categories.length > 0 && (
-        <section className="dealbay-container mt-12">
-          <h2 className="text-xl font-bold text-[#123B63]">Popular Shopping Categories</h2>
-          <div className="mt-4 flex flex-wrap gap-3">
+        <section className="dealbay-container mt-10 sm:mt-12">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-extrabold text-[#07165B] sm:text-xl">Popular Shopping Categories</h2>
+            <Link href="/shopping/categories" className="text-xs font-bold text-[#0879E8] hover:underline sm:text-sm">
+              All Categories →
+            </Link>
+          </div>
+          <div className="no-scrollbar mt-3.5 flex gap-2.5 overflow-x-auto pb-1 sm:flex-wrap">
             {categories.map((cat) => (
               <Link
                 key={cat.id}
-                href={`/shopping?category=${cat.slug}`}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-[#1769AA] hover:bg-[#EAF3FC] hover:text-[#1769AA]"
+                href={`/shopping/products?category=${cat.slug}`}
+                className="shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-[#07165B] shadow-sm transition hover:border-[#0879E8] hover:bg-[#E7F6FF] hover:text-[#0879E8] sm:text-sm"
               >
                 {cat.name}
               </Link>
@@ -283,20 +251,20 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
       )}
 
       {/* Trending Products */}
-      <section className="dealbay-container mt-12">
-        <div className="flex items-center justify-between">
+      <section className="dealbay-container mt-10 sm:mt-12">
+        <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-2xl font-bold text-[#123B63]">Trending Products</h2>
-            <p className="text-sm text-slate-600">Approved listings from verified Indian sellers</p>
+            <h2 className="text-lg font-extrabold text-[#07165B] sm:text-2xl">Trending Products</h2>
+            <p className="text-xs text-slate-600 sm:text-sm">Approved listings from verified Indian sellers</p>
           </div>
-          <Link href="/shopping" className="text-sm font-semibold text-[#1769AA] hover:underline">
-            View all products →
+          <Link href="/shopping" className="shrink-0 text-xs font-bold text-[#0879E8] hover:underline sm:text-sm">
+            View all →
           </Link>
         </div>
-        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
           {products.map((p) => (
-            <Link key={p.id} href={`/shopping/product/${p.id}`} className="dealbay-card-hover overflow-hidden">
-              <div className="aspect-[4/3] bg-slate-50">
+            <Link key={p.id} href={`/shopping/product/${p.slug || p.id}`} className="dealbay-card-hover overflow-hidden">
+              <div className="aspect-[4/3] bg-[#F7F9FC]">
                 <img
                   src={resolveMediaUrl(p.primary_image, "/images/placeholders/shopping.png")}
                   alt={p.title}
@@ -304,21 +272,21 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
                   className="h-full w-full object-cover"
                 />
               </div>
-              <div className="p-4">
-                <p className="text-xs font-semibold text-[#1769AA]">{p.category_name}</p>
-                <h3 className="mt-1 line-clamp-2 text-sm font-bold text-slate-900">{p.title}</h3>
-                <div className="mt-2 flex items-center justify-between">
+              <div className="p-3 sm:p-4">
+                <p className="text-[11px] font-bold text-[#0879E8]">{p.category_name}</p>
+                <h3 className="mt-1 line-clamp-2 text-xs font-bold text-[#07165B] sm:text-sm">{p.title}</h3>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
                   <div>
-                    <span className="text-base font-extrabold text-[#123B63]">{formatINR(p.price)}</span>
+                    <span className="text-sm font-extrabold text-[#07165B] sm:text-base">{formatINR(p.price)}</span>
                     {p.mrp && Number(p.mrp) > Number(p.price) && (
-                      <span className="ml-2 text-xs text-slate-400 line-through">{formatINR(p.mrp)}</span>
+                      <span className="ml-1.5 text-[11px] text-slate-400 line-through">{formatINR(p.mrp)}</span>
                     )}
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
-                    <Star className="h-3 w-3 fill-amber-500 text-amber-500" /> {p.rating_avg}
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF2B8] px-2 py-0.5 text-[11px] font-bold text-[#07165B]">
+                    <Star className="h-3 w-3 fill-[#FF6500] text-[#FF6500]" /> {p.rating_avg}
                   </span>
                 </div>
-                <p className="mt-2 truncate text-xs text-slate-500">
+                <p className="mt-1.5 truncate text-[11px] text-slate-500">
                   {p.seller_name} • {p.city}
                 </p>
               </div>
@@ -329,32 +297,32 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
 
       {/* Promotional Advertisements */}
       {ads.length > 0 && (
-        <section className="dealbay-container mt-12">
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <section className="dealbay-container mt-10 sm:mt-12">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
             {ads.slice(0, 2).map((ad) => (
               <div
                 key={ad.id}
-                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-r from-[#123B63] to-[#1769AA] p-6 text-white shadow-card sm:flex-row sm:items-center"
+                className="flex flex-col justify-between overflow-hidden rounded-[22px] bg-gradient-to-r from-[#07165B] to-[#0879E8] p-5 text-white shadow-card sm:flex-row sm:items-center sm:p-6"
               >
                 <div className="sm:pr-4">
                   {ad.badge_text && (
-                    <span className="inline-block rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider">
+                    <span className="inline-block rounded-full bg-[#FFD900] px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[#07165B]">
                       {ad.badge_text}
                     </span>
                   )}
-                  <h3 className="mt-2 text-xl font-bold">{ad.title}</h3>
-                  <p className="mt-1.5 text-sm text-blue-100">{ad.subtitle}</p>
+                  <h3 className="mt-2.5 text-lg font-extrabold sm:text-xl">{ad.title}</h3>
+                  <p className="mt-1 text-xs text-blue-100 sm:text-sm">{ad.subtitle}</p>
                   <Link
                     href={ad.target_url || "/explore"}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#123B63] hover:bg-blue-50"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-[#07165B] transition hover:bg-[#FFD900]"
                   >
                     {ad.cta_label} <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
                 <img
-                  src={resolveMediaUrl(ad.image_url)}
+                  src={resolveMediaUrl(ad.image_url, "/images/modules/shopping.png")}
                   alt={ad.title}
-                  className="mt-4 h-32 w-full rounded-xl object-cover sm:mt-0 sm:w-40 sm:shrink-0"
+                  className="mt-4 h-32 w-full rounded-2xl object-cover sm:mt-0 sm:w-40 sm:shrink-0"
                 />
               </div>
             ))}
@@ -363,11 +331,11 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
       )}
 
       {/* Featured B2B Businesses & Latest Jobs */}
-      <section className="dealbay-container mt-12 grid grid-cols-1 gap-8 lg:grid-cols-2">
+      <section className="dealbay-container mt-10 grid grid-cols-1 gap-8 sm:mt-12 lg:grid-cols-2">
         <div>
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-[#123B63]">Featured B2B Suppliers</h2>
-            <Link href="/b2b" className="text-sm font-semibold text-[#1769AA] hover:underline">
+            <h2 className="text-lg font-extrabold text-[#07165B] sm:text-xl">Featured B2B Suppliers</h2>
+            <Link href="/b2b" className="text-xs font-bold text-[#0879E8] hover:underline sm:text-sm">
               Explore B2B →
             </Link>
           </div>
@@ -381,14 +349,14 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
                 <img
                   src={resolveMediaUrl(biz.logo_url, "/images/placeholders/b2b.png")}
                   alt={biz.company_name}
-                  className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                  className="h-14 w-14 shrink-0 rounded-2xl object-cover"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <h3 className="truncate font-bold text-slate-900">{biz.company_name}</h3>
-                    {biz.is_verified && <BadgeCheck className="h-4 w-4 shrink-0 text-[#1769AA]" />}
+                    <h3 className="truncate text-sm font-extrabold text-[#07165B] sm:text-base">{biz.company_name}</h3>
+                    {biz.is_verified && <BadgeCheck className="h-4 w-4 shrink-0 text-[#0879E8]" />}
                   </div>
-                  <p className="text-xs font-medium text-[#1769AA]">
+                  <p className="text-xs font-bold text-[#0879E8]">
                     {biz.business_type.toUpperCase()} • {biz.industry}
                   </p>
                   <p className="mt-0.5 truncate text-xs text-slate-500">
@@ -402,8 +370,8 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
 
         <div>
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-[#123B63]">Latest Job Opportunities</h2>
-            <Link href="/jobs" className="text-sm font-semibold text-[#1769AA] hover:underline">
+            <h2 className="text-lg font-extrabold text-[#07165B] sm:text-xl">Latest Job Opportunities</h2>
+            <Link href="/jobs" className="text-xs font-bold text-[#0879E8] hover:underline sm:text-sm">
               Browse jobs →
             </Link>
           </div>
@@ -412,18 +380,25 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
               <Link
                 key={job.id}
                 href={`/jobs/job/${job.id}`}
-                className="dealbay-card-hover flex items-center justify-between gap-4 p-4"
+                className="dealbay-card-hover flex items-center justify-between gap-3 p-4"
               >
-                <div className="min-w-0">
-                  <h3 className="truncate font-bold text-slate-900">{job.title}</h3>
-                  <p className="text-xs font-medium text-slate-600">
-                    {job.company_name} • {job.city}
-                  </p>
-                  <p className="mt-1 text-xs font-semibold text-[#1769AA]">
-                    {formatSalaryLPA(job.salary_min_inr, job.salary_max_inr)}
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <img
+                    src={resolveMediaUrl(job.company_logo, "/images/modules/jobs.png")}
+                    alt={job.company_name}
+                    className="h-12 w-12 shrink-0 rounded-2xl object-cover"
+                  />
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-extrabold text-[#07165B]">{job.title}</h3>
+                    <p className="truncate text-xs font-medium text-slate-600">
+                      {job.company_name} • {job.city}
+                    </p>
+                    <p className="mt-0.5 text-xs font-bold text-[#FF6500]">
+                      {formatSalaryLPA(job.salary_min_inr, job.salary_max_inr)}
+                    </p>
+                  </div>
                 </div>
-                <span className="shrink-0 rounded-xl bg-[#EAF3FC] px-3 py-1.5 text-xs font-semibold text-[#1769AA]">
+                <span className="shrink-0 rounded-full bg-[#FFF2B8] px-3 py-1 text-[11px] font-bold text-[#07165B]">
                   {job.employment_type.replace("_", " ")}
                 </span>
               </Link>
@@ -432,20 +407,20 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
         </div>
       </section>
 
-      {/* Featured Matrimony (Privacy Safe) & Local Services */}
-      <section className="dealbay-container mt-12">
-        <div className="flex items-center justify-between">
+      {/* Featured Matrimony Profiles */}
+      <section className="dealbay-container mt-10 sm:mt-12">
+        <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-2xl font-bold text-[#123B63]">Featured Matrimony Profiles</h2>
+            <h2 className="text-lg font-extrabold text-[#07165B] sm:text-2xl">Featured Matrimony Profiles</h2>
             <p className="flex items-center gap-1.5 text-xs text-slate-600">
-              <Shield className="h-3.5 w-3.5 text-[#1769AA]" /> Fictional demonstration profiles • Contact details hidden from public visitors
+              <Shield className="h-3.5 w-3.5 text-[#0879E8]" /> Privacy-protected demo profiles • Contact details hidden
             </p>
           </div>
-          <Link href="/matrimony" className="text-sm font-semibold text-[#1769AA] hover:underline">
-            Explore Matrimony →
+          <Link href="/matrimony" className="shrink-0 text-xs font-bold text-[#0879E8] hover:underline sm:text-sm">
+            Explore →
           </Link>
         </div>
-        <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
           {matrimony.map((mp) => (
             <Link key={mp.id} href={`/matrimony/profile/${mp.id}`} className="dealbay-card-hover overflow-hidden">
               <div className="aspect-[4/3] bg-slate-100">
@@ -456,15 +431,15 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
                   className="h-full w-full object-cover"
                 />
               </div>
-              <div className="p-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-slate-900">{mp.display_name}</h3>
-                  <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+              <div className="p-3 sm:p-4">
+                <div className="flex items-center justify-between gap-1">
+                  <h3 className="truncate text-sm font-extrabold text-[#07165B]">{mp.display_name}</h3>
+                  <span className="shrink-0 rounded-full bg-[#FFE4F1] px-2 py-0.5 text-[11px] font-bold text-[#C2066A]">
                     {mp.age} yrs
                   </span>
                 </div>
-                <p className="mt-1 truncate text-xs font-medium text-[#1769AA]">{mp.occupation}</p>
-                <p className="mt-0.5 truncate text-xs text-slate-500">
+                <p className="mt-1 truncate text-xs font-semibold text-[#0879E8]">{mp.occupation}</p>
+                <p className="mt-0.5 truncate text-[11px] text-slate-500">
                   {mp.education} • {mp.city}
                 </p>
               </div>
@@ -474,28 +449,32 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
       </section>
 
       {/* Popular Local Services & Trending Courses */}
-      <section className="dealbay-container mt-12 grid grid-cols-1 gap-10 lg:grid-cols-2">
+      <section className="dealbay-container mt-10 grid grid-cols-1 gap-8 sm:mt-12 lg:grid-cols-2">
         <div>
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-[#123B63]">Popular Local Services</h2>
-            <Link href="/services" className="text-sm font-semibold text-[#1769AA] hover:underline">
+            <h2 className="text-lg font-extrabold text-[#07165B] sm:text-xl">Popular Local Services</h2>
+            <Link href="/services" className="text-xs font-bold text-[#0879E8] hover:underline sm:text-sm">
               Book services →
             </Link>
           </div>
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-2 gap-3.5 sm:gap-4">
             {services.slice(0, 4).map((svc) => (
-              <Link key={svc.id} href={`/services?search=${encodeURIComponent(svc.title)}`} className="dealbay-card-hover overflow-hidden">
+              <Link
+                key={svc.id}
+                href={`/services?search=${encodeURIComponent(svc.title)}`}
+                className="dealbay-card-hover overflow-hidden"
+              >
                 <img
                   src={resolveMediaUrl(svc.image_url, "/images/modules/services.png")}
                   alt={svc.title}
                   className="aspect-[16/10] w-full object-cover"
                 />
-                <div className="p-3.5">
-                  <h3 className="line-clamp-1 text-sm font-bold text-slate-900">{svc.title}</h3>
-                  <p className="mt-1 text-xs text-slate-500">
+                <div className="p-3 sm:p-3.5">
+                  <h3 className="line-clamp-1 text-xs font-extrabold text-[#07165B] sm:text-sm">{svc.title}</h3>
+                  <p className="mt-1 truncate text-[11px] text-slate-500">
                     {svc.city} • {svc.price_unit}
                   </p>
-                  <p className="mt-1.5 text-sm font-extrabold text-[#1769AA]">{formatINR(svc.base_price)}</p>
+                  <p className="mt-1.5 text-sm font-extrabold text-[#0879E8]">{formatINR(svc.base_price)}</p>
                 </div>
               </Link>
             ))}
@@ -504,12 +483,12 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
 
         <div>
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-[#123B63]">Trending Courses</h2>
-            <Link href="/education" className="text-sm font-semibold text-[#1769AA] hover:underline">
+            <h2 className="text-lg font-extrabold text-[#07165B] sm:text-xl">Trending Courses</h2>
+            <Link href="/education" className="text-xs font-bold text-[#0879E8] hover:underline sm:text-sm">
               Explore courses →
             </Link>
           </div>
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-2 gap-3.5 sm:gap-4">
             {courses.slice(0, 4).map((c) => (
               <Link key={c.id} href={`/education/course/${c.id}`} className="dealbay-card-hover overflow-hidden">
                 <img
@@ -517,12 +496,12 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
                   alt={c.title}
                   className="aspect-[16/10] w-full object-cover"
                 />
-                <div className="p-3.5">
-                  <h3 className="line-clamp-1 text-sm font-bold text-slate-900">{c.title}</h3>
-                  <p className="mt-1 text-xs text-slate-500">
+                <div className="p-3 sm:p-3.5">
+                  <h3 className="line-clamp-1 text-xs font-extrabold text-[#07165B] sm:text-sm">{c.title}</h3>
+                  <p className="mt-1 truncate text-[11px] text-slate-500">
                     {c.instructor_name} • {c.duration_hours} hrs
                   </p>
-                  <p className="mt-1.5 text-sm font-extrabold text-[#1769AA]">{formatINR(c.price)}</p>
+                  <p className="mt-1.5 text-sm font-extrabold text-[#0879E8]">{formatINR(c.price)}</p>
                 </div>
               </Link>
             ))}
@@ -531,13 +510,15 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
       </section>
 
       {/* Dual Partner CTAs */}
-      <section className="dealbay-container mt-14 grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="dealbay-card flex flex-col justify-between bg-[#EAF3FC]/70 p-7">
+      <section className="dealbay-container mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="dealbay-card flex flex-col justify-between bg-[#E7F6FF]/80 p-6 sm:p-7">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#1769AA]">Grow With DealBay</span>
-            <h3 className="mt-1 text-2xl font-bold text-[#123B63]">Become a Seller or B2B Supplier</h3>
+            <span className="inline-block rounded-full bg-[#FFD900] px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[#07165B]">
+              Grow With DealBay
+            </span>
+            <h3 className="mt-2.5 text-xl font-extrabold text-[#07165B] sm:text-2xl">Become a Seller or B2B Supplier</h3>
             <p className="mt-2 text-sm text-slate-600">
-              Reach buyers across Hyderabad, Bengaluru, Chennai, Mumbai & pan-India with verified seller storefronts and
+              Reach buyers across Hyderabad, Bengaluru, Chennai, Mumbai &amp; pan-India with verified seller storefronts and
               wholesale quotation tools.
             </p>
           </div>
@@ -545,23 +526,27 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
             <Link href="/shopping/seller" className="dealbay-btn-primary">
               Register as Seller
             </Link>
-            <Link href="/b2b/suppliers" className="dealbay-btn-secondary">
+            <Link href="/b2b/suppliers" className="dealbay-btn-secondary bg-white">
               Register B2B Business
             </Link>
           </div>
         </div>
 
-        <div className="dealbay-card flex flex-col justify-between bg-white p-7">
+        <div className="dealbay-card flex flex-col justify-between bg-white p-6 sm:p-7">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#1769AA]">Offer Expertise</span>
-            <h3 className="mt-1 text-2xl font-bold text-[#123B63]">Join as a Service Provider or Instructor</h3>
+            <span className="inline-block rounded-full bg-[#FFF2B8] px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[#FF6500]">
+              Offer Expertise
+            </span>
+            <h3 className="mt-2.5 text-xl font-extrabold text-[#07165B] sm:text-2xl">
+              Join as a Service Provider or Instructor
+            </h3>
             <p className="mt-2 text-sm text-slate-600">
               Accept local service bookings in your city or publish certified online courses for Indian learners — using
               your existing DealBay account.
             </p>
           </div>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Link href="/services/providers" className="dealbay-btn-primary">
+            <Link href="/services/providers" className="dealbay-btn-orange">
               Offer Local Services
             </Link>
             <Link href="/education/instructors" className="dealbay-btn-secondary">

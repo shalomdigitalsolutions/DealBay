@@ -93,7 +93,7 @@ export function ProductCard({ product }: { product: Product }) {
           />
 
           {discount >= 5 && (
-            <span className="absolute left-2 top-2 rounded-md bg-[#F59E0B] px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950 shadow-sm sm:left-2.5 sm:top-2.5 sm:rounded-lg sm:px-2 sm:text-[11px]">
+            <span className="absolute left-2 top-2 rounded-full bg-[#FFD900] px-2 py-0.5 text-[10px] font-extrabold text-[#07165B] shadow-sm sm:left-2.5 sm:top-2.5 sm:text-[11px]">
               {discount}% OFF
             </span>
           )}
@@ -114,18 +114,18 @@ export function ProductCard({ product }: { product: Product }) {
 
         <div className="border-t border-slate-100 p-2.5 sm:p-3.5">
           <div className="flex items-center justify-between gap-1.5 text-[10px] sm:text-[11px]">
-            <span className="min-w-0 truncate font-semibold text-[#1769AA]">{product.brand || product.category_name}</span>
+            <span className="min-w-0 truncate font-bold text-[#0879E8]">{product.brand || product.category_name}</span>
             <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold text-white sm:text-[10px]">
               {Number(product.rating_avg || 4.5).toFixed(1)} <Star className="h-2.5 w-2.5 fill-white" />
             </span>
           </div>
 
-          <h3 className="mt-1 line-clamp-2 min-h-[34px] text-xs font-bold leading-snug text-[#202124] group-hover:text-[#1769AA] sm:mt-1.5 sm:min-h-[40px] sm:text-sm">
+          <h3 className="mt-1 line-clamp-2 min-h-[34px] text-xs font-bold leading-snug text-[#07165B] group-hover:text-[#0879E8] sm:mt-1.5 sm:min-h-[40px] sm:text-sm">
             {product.title}
           </h3>
 
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 sm:mt-2 sm:gap-2">
-            <span className="text-sm font-extrabold text-[#123B63] sm:text-lg">{formatINR(product.price)}</span>
+            <span className="text-sm font-extrabold text-[#07165B] sm:text-lg">{formatINR(product.price)}</span>
             {mrpNum > priceNum && (
               <span className="text-[11px] text-slate-400 line-through sm:text-xs">{formatINR(product.mrp)}</span>
             )}
@@ -137,7 +137,7 @@ export function ProductCard({ product }: { product: Product }) {
           <div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-slate-500 sm:mt-1.5 sm:text-[11px]">
             <span className="flex min-w-0 items-center gap-1 truncate">
               <span className="truncate">{product.seller_name}</span>
-              {product.seller_verified && <BadgeCheck className="h-3 w-3 shrink-0 text-[#1769AA] sm:h-3.5 sm:w-3.5" />}
+              {product.seller_verified && <BadgeCheck className="h-3 w-3 shrink-0 text-[#0879E8] sm:h-3.5 sm:w-3.5" />}
             </span>
             <span
               className={`shrink-0 font-semibold ${
@@ -158,7 +158,7 @@ export function ProductCard({ product }: { product: Product }) {
           className={`flex min-h-[34px] w-full items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-bold transition sm:gap-1.5 sm:py-2 sm:text-xs ${
             added
               ? "bg-emerald-600 text-white"
-              : "bg-[#EAF3FC] text-[#1769AA] hover:bg-[#1769AA] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              : "bg-[#E7F6FF] text-[#07165B] hover:bg-[#0879E8] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           }`}
         >
           {added ? (

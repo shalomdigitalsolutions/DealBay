@@ -48,11 +48,11 @@ function LoginInner() {
   return (
     <div className="dealbay-container flex justify-center py-12">
       <div className="dealbay-card w-full max-w-md p-7">
-        <div className="flex items-center gap-2 text-[#1769AA]">
+        <div className="flex items-center gap-2 text-[#0879E8]">
           <Lock className="h-5 w-5" />
           <span className="text-xs font-bold uppercase tracking-wider">One Common DealBay Account</span>
         </div>
-        <h1 className="mt-2 text-2xl font-extrabold text-[#123B63]">Sign In to DealBay</h1>
+        <h1 className="mt-2 text-2xl font-extrabold text-[#07165B]">Sign In to DealBay</h1>
         <p className="mt-1 text-sm text-slate-600">
           Use your registered email or 10-digit Indian mobile number across all six services.
         </p>
@@ -73,7 +73,7 @@ function LoginInner() {
           <div>
             <div className="mb-1 flex items-center justify-between">
               <label className="text-xs font-semibold text-slate-700">Password</label>
-              <Link href="/forgot-password" className="text-xs font-semibold text-[#1769AA] hover:underline">
+              <Link href="/forgot-password" className="text-xs font-semibold text-[#0879E8] hover:underline">
                 Forgot password?
               </Link>
             </div>
@@ -88,7 +88,7 @@ function LoginInner() {
 
         <p className="mt-5 text-center text-sm text-slate-600">
           New to DealBay?{" "}
-          <Link href={`/register?next=${encodeURIComponent(nextUrl)}`} className="font-semibold text-[#1769AA] hover:underline">
+          <Link href={`/register?next=${encodeURIComponent(nextUrl)}`} className="font-semibold text-[#0879E8] hover:underline">
             Create one account
           </Link>
         </p>

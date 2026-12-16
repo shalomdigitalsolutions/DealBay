@@ -56,11 +56,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <aside className="lg:col-span-3">
           <div className="dealbay-card p-4">
             <div className="border-b border-slate-100 pb-3">
-              <p className="font-bold text-[#123B63]">{user.full_name}</p>
+              <p className="font-bold text-[#07165B]">{user.full_name}</p>
               <p className="truncate text-xs text-slate-500">{user.email}</p>
               <div className="mt-2 flex flex-wrap gap-1">
                 {user.approved_roles.map((r) => (
-                  <span key={r} className="rounded-md bg-[#EAF3FC] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#1769AA]">
+                  <span key={r} className="rounded-md bg-[#E7F6FF] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#0879E8]">
                     {r.replace("_", " ")}
                   </span>
                 ))}
@@ -77,8 +77,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     href={item.href}
                     className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
                       active
-                        ? "bg-[#1769AA] text-white"
-                        : "text-slate-700 hover:bg-[#EAF3FC] hover:text-[#1769AA]"
+                        ? "bg-[#0879E8] text-white"
+                        : "text-[#07165B] hover:bg-[#E7F6FF] hover:text-[#0879E8]"
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
@@ -90,9 +90,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               {isAdmin && (
                 <Link
                   href="/management"
-                  className="mt-2 flex items-center gap-2.5 rounded-xl border border-blue-200 bg-[#EAF3FC] px-3 py-2 text-sm font-bold text-[#123B63] hover:bg-blue-100"
+                  className="mt-2 flex items-center gap-2.5 rounded-xl border border-blue-200 bg-[#E7F6FF] px-3 py-2 text-sm font-bold text-[#07165B] hover:bg-blue-100"
                 >
-                  <ShieldCheck className="h-4 w-4 text-[#1769AA]" /> Admin Console
+                  <ShieldCheck className="h-4 w-4 text-[#0879E8]" /> Admin Console
                 </Link>
               )}
             </nav>

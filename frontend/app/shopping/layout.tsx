@@ -14,10 +14,12 @@ export const metadata: Metadata = {
 
 export default function ShoppingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div id="top" className="flex min-h-screen flex-col overflow-x-clip bg-[#F5F7FA] text-[#202124]">
+    <div id="top" className="flex min-h-screen flex-col overflow-x-clip bg-[#F7F9FC] text-[#07165B]">
       <ShoppingHeader />
-      <main className="flex-1 pb-20 md:pb-0">{children}</main>
-      <ShoppingFooter />
+      <main className="flex-1 pb-24 md:pb-0">{children}</main>
+      <div className="pb-20 md:pb-0">
+        <ShoppingFooter />
+      </div>
     </div>
   );
 }

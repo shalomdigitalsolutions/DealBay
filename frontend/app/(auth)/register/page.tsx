@@ -64,10 +64,10 @@ function RegisterInner() {
   return (
     <div className="dealbay-container flex justify-center py-10">
       <div className="dealbay-card w-full max-w-lg p-7">
-        <span className="rounded-full bg-[#EAF3FC] px-3 py-1 text-xs font-semibold text-[#1769AA]">
+        <span className="rounded-full bg-[#E7F6FF] px-3 py-1 text-xs font-semibold text-[#0879E8]">
           Single DealBay Account
         </span>
-        <h1 className="mt-2 text-2xl font-extrabold text-[#123B63]">Create Your DealBay Account</h1>
+        <h1 className="mt-2 text-2xl font-extrabold text-[#07165B]">Create Your DealBay Account</h1>
         <p className="mt-1 text-sm text-slate-600">
           One registration unlocks Shopping, B2B, Jobs, Matrimony, Local Services, and Courses.
         </p>

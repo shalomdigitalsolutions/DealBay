@@ -1,55 +1,43 @@
 import React from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Briefcase,
-  Building2,
-  GraduationCap,
-  HeartHandshake,
-  ShoppingBag,
-  Wrench,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { DEALBAY_SERVICES } from "@/data/servicesNav";
+import { ServiceCard } from "@/components/common/ServiceCard";
 
-const MODULES = [
+const MODULE_HIGHLIGHTS = [
   {
     name: "Shopping Marketplace",
     href: "/shopping",
-    icon: ShoppingBag,
     img: "/images/modules/shopping.png",
     highlights: ["Multi-vendor Indian retail", "Verified sellers & reviews", "Razorpay test checkout"],
   },
   {
     name: "B2B Marketplace",
     href: "/b2b",
-    icon: Building2,
     img: "/images/modules/b2b.png",
     highlights: ["Manufacturers & wholesalers", "MOQ & bulk price tiers", "RFQ & supplier quotations"],
   },
   {
     name: "Jobs & Recruitment",
     href: "/jobs",
-    icon: Briefcase,
     img: "/images/modules/jobs.png",
     highlights: ["Indian CTC salary filters", "Resume uploads & tracking", "Employer shortlisting"],
   },
   {
     name: "Matrimony & Matchmaking",
     href: "/matrimony",
-    icon: HeartHandshake,
     img: "/images/modules/matrimony.png",
     highlights: ["Strict privacy & photo controls", "Send & accept interests", "Block & report safety"],
   },
   {
     name: "Local Services",
     href: "/services",
-    icon: Wrench,
     img: "/images/modules/services.png",
     highlights: ["Electricians, plumbers & AC tech", "Date & time-slot booking", "Verified ratings"],
   },
   {
     name: "Digital Skills & Training",
     href: "/education",
-    icon: GraduationCap,
     img: "/images/modules/education.png",
     highlights: ["Structured modules & quizzes", "Protected student lessons", "Completion certificates"],
   },
@@ -57,38 +45,44 @@ const MODULES = [
 
 export default function ExplorePage() {
   return (
-    <div className="dealbay-container py-10">
-      <div className="mb-8">
-        <h1 className="text-3xl font-extrabold text-[#123B63]">Explore All DealBay Services</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Choose a marketplace module below to browse live approved listings across India.
-        </p>
+    <div className="dealbay-container py-6 sm:py-10">
+      {/* Quick Service Grid */}
+      <div className="flex items-center justify-center gap-3 sm:gap-4">
+        <span className="h-[2.5px] flex-1 max-w-[90px] rounded-full bg-gradient-to-r from-transparent to-[#FF6500] sm:max-w-[160px]" />
+        <h1 className="shrink-0 text-xl font-black text-[#07165B] sm:text-3xl">Our Services</h1>
+        <span className="h-[2.5px] flex-1 max-w-[90px] rounded-full bg-gradient-to-l from-transparent to-[#FF6500] sm:max-w-[160px]" />
       </div>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {MODULES.map((m) => {
-          const Icon = m.icon;
-          return (
-            <div key={m.href} className="dealbay-card-hover flex flex-col overflow-hidden">
-              <img src={m.img} alt={m.name} className="aspect-[4/3] w-full object-cover" />
-              <div className="flex flex-1 flex-col justify-between p-5">
-                <div>
-                  <div className="flex items-center gap-2 text-[#1769AA]">
-                    <Icon className="h-5 w-5" />
-                    <h2 className="text-lg font-bold text-[#123B63]">{m.name}</h2>
-                  </div>
-                  <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
-                    {m.highlights.map((h) => (
-                      <li key={h}>• {h}</li>
-                    ))}
-                  </ul>
-                </div>
-                <Link href={m.href} className="dealbay-btn-primary mt-5 w-full">
-                  Open {m.name} <ArrowRight className="h-4 w-4" />
-                </Link>
+      <p className="mt-2 text-center text-xs text-slate-600 sm:text-sm">
+        Choose a DealBay marketplace module below to explore live approved listings across India.
+      </p>
+
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-7 sm:gap-5 md:grid-cols-3">
+        {DEALBAY_SERVICES.map((svc) => (
+          <ServiceCard key={svc.id} service={svc} />
+        ))}
+      </div>
+
+      {/* Detailed Module Previews */}
+      <h2 className="mt-12 text-xl font-extrabold text-[#07165B] sm:text-2xl">Explore Inside Each Module</h2>
+      <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {MODULE_HIGHLIGHTS.map((m) => (
+          <div key={m.href} className="dealbay-card-hover flex flex-col overflow-hidden">
+            <img src={m.img} alt={m.name} className="aspect-[4/3] w-full object-cover" />
+            <div className="flex flex-1 flex-col justify-between p-5">
+              <div>
+                <h3 className="text-lg font-extrabold text-[#07165B]">{m.name}</h3>
+                <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
+                  {m.highlights.map((h) => (
+                    <li key={h}>• {h}</li>
+                  ))}
+                </ul>
               </div>
+              <Link href={m.href} className="dealbay-btn-primary mt-5 w-full">
+                Open {m.name} <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
     </div>
   );

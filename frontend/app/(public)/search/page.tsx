@@ -56,7 +56,7 @@ function SearchContent() {
 
   return (
     <div className="dealbay-container py-10">
-      <h1 className="text-2xl font-extrabold text-[#123B63]">Global Marketplace Search</h1>
+      <h1 className="text-2xl font-extrabold text-[#07165B]">Global Marketplace Search</h1>
       <form onSubmit={submit} className="dealbay-card mt-4 grid grid-cols-1 gap-3 p-4 sm:grid-cols-4">
         <input
           value={inputQ}
@@ -92,13 +92,13 @@ function SearchContent() {
         <div className="mt-8 space-y-10">
           {r.shopping && r.shopping.length > 0 && (
             <section>
-              <h2 className="text-lg font-bold text-[#123B63]">Shopping Products ({r.shopping.length})</h2>
+              <h2 className="text-lg font-bold text-[#07165B]">Shopping Products ({r.shopping.length})</h2>
               <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {r.shopping.map((p) => (
                   <Link key={p.id} href={`/shopping/product/${p.id}`} className="dealbay-card-hover p-3">
                     <img src={resolveMediaUrl(p.primary_image)} alt={p.title} className="aspect-[4/3] w-full rounded-xl object-cover" />
                     <h3 className="mt-2 line-clamp-1 text-sm font-bold text-slate-900">{p.title}</h3>
-                    <p className="text-sm font-extrabold text-[#1769AA]">{formatINR(p.price)}</p>
+                    <p className="text-sm font-extrabold text-[#0879E8]">{formatINR(p.price)}</p>
                   </Link>
                 ))}
               </div>
@@ -107,13 +107,13 @@ function SearchContent() {
 
           {((r.b2b_listings && r.b2b_listings.length > 0) || (r.b2b_businesses && r.b2b_businesses.length > 0)) && (
             <section>
-              <h2 className="text-lg font-bold text-[#123B63]">B2B Suppliers &amp; Listings</h2>
+              <h2 className="text-lg font-bold text-[#07165B]">B2B Suppliers &amp; Listings</h2>
               <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {r.b2b_listings?.map((b) => (
                   <Link key={b.id} href={`/b2b/products?id=${b.id}`} className="dealbay-card-hover p-4">
-                    <h3 className="font-bold text-slate-900">{b.title}</h3>
+                    <h3 className="font-bold text-[#07165B]">{b.title}</h3>
                     <p className="text-xs text-slate-500">{b.company_name} • {b.city}</p>
-                    <p className="mt-1 text-sm font-semibold text-[#1769AA]">
+                    <p className="mt-1 text-sm font-semibold text-[#0879E8]">
                       {formatINR(b.price_min)} – {formatINR(b.price_max)} (MOQ: {b.min_order_quantity})
                     </p>
                   </Link>
@@ -124,13 +124,13 @@ function SearchContent() {
 
           {r.jobs && r.jobs.length > 0 && (
             <section>
-              <h2 className="text-lg font-bold text-[#123B63]">Jobs ({r.jobs.length})</h2>
+              <h2 className="text-lg font-bold text-[#07165B]">Jobs ({r.jobs.length})</h2>
               <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
                 {r.jobs.map((j) => (
                   <Link key={j.id} href={`/jobs/job/${j.id}`} className="dealbay-card-hover p-4">
-                    <h3 className="font-bold text-slate-900">{j.title}</h3>
+                    <h3 className="font-bold text-[#07165B]">{j.title}</h3>
                     <p className="text-xs text-slate-500">{j.company_name} • {j.city}</p>
-                    <p className="mt-1 text-sm font-semibold text-[#1769AA]">{formatSalaryLPA(j.salary_min_inr, j.salary_max_inr)}</p>
+                    <p className="mt-1 text-sm font-semibold text-[#FF6500]">{formatSalaryLPA(j.salary_min_inr, j.salary_max_inr)}</p>
                   </Link>
                 ))}
               </div>
@@ -139,12 +139,13 @@ function SearchContent() {
 
           {r.matrimony && r.matrimony.length > 0 && (
             <section>
-              <h2 className="text-lg font-bold text-[#123B63]">Matrimony Profiles ({r.matrimony.length})</h2>
+              <h2 className="text-lg font-bold text-[#07165B]">Matrimony Profiles ({r.matrimony.length})</h2>
               <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {r.matrimony.map((m) => (
                   <Link key={m.id} href={`/matrimony/profile/${m.id}`} className="dealbay-card-hover p-3">
-                    <h3 className="font-bold text-slate-900">{m.display_name} ({m.age})</h3>
-                    <p className="text-xs text-[#1769AA]">{m.occupation}</p>
+                    <img src={resolveMediaUrl(m.primary_photo, "/images/placeholders/matrimony-private.png")} alt={m.display_name} className="mb-2 aspect-[4/3] w-full rounded-xl object-cover" />
+                    <h3 className="font-bold text-[#07165B]">{m.display_name} ({m.age})</h3>
+                    <p className="text-xs text-[#0879E8]">{m.occupation}</p>
                     <p className="text-xs text-slate-500">{m.city}</p>
                   </Link>
                 ))}
@@ -154,13 +155,14 @@ function SearchContent() {
 
           {r.services && r.services.length > 0 && (
             <section>
-              <h2 className="text-lg font-bold text-[#123B63]">Local Services ({r.services.length})</h2>
+              <h2 className="text-lg font-bold text-[#07165B]">Local Services ({r.services.length})</h2>
               <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {r.services.map((s) => (
                   <Link key={s.id} href={`/services?search=${encodeURIComponent(s.title)}`} className="dealbay-card-hover p-3">
-                    <h3 className="font-bold text-slate-900">{s.title}</h3>
+                    <img src={resolveMediaUrl(s.image_url, "/images/modules/services.png")} alt={s.title} className="mb-2 aspect-[16/10] w-full rounded-xl object-cover" />
+                    <h3 className="font-bold text-[#07165B]">{s.title}</h3>
                     <p className="text-xs text-slate-500">{s.provider_name} • {s.city}</p>
-                    <p className="mt-1 text-sm font-bold text-[#1769AA]">{formatINR(s.base_price)}</p>
+                    <p className="mt-1 text-sm font-bold text-[#0879E8]">{formatINR(s.base_price)}</p>
                   </Link>
                 ))}
               </div>
@@ -169,13 +171,14 @@ function SearchContent() {
 
           {r.education && r.education.length > 0 && (
             <section>
-              <h2 className="text-lg font-bold text-[#123B63]">Courses ({r.education.length})</h2>
+              <h2 className="text-lg font-bold text-[#07165B]">Courses ({r.education.length})</h2>
               <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {r.education.map((c) => (
                   <Link key={c.id} href={`/education/course/${c.id}`} className="dealbay-card-hover p-3">
-                    <h3 className="font-bold text-slate-900">{c.title}</h3>
+                    <img src={resolveMediaUrl(c.thumbnail_url, "/images/modules/education.png")} alt={c.title} className="mb-2 aspect-[16/10] w-full rounded-xl object-cover" />
+                    <h3 className="font-bold text-[#07165B]">{c.title}</h3>
                     <p className="text-xs text-slate-500">{c.instructor_name}</p>
-                    <p className="mt-1 text-sm font-bold text-[#1769AA]">{formatINR(c.price)}</p>
+                    <p className="mt-1 text-sm font-bold text-[#0879E8]">{formatINR(c.price)}</p>
                   </Link>
                 ))}
               </div>

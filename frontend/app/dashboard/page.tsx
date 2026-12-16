@@ -48,7 +48,7 @@ export default function DashboardOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <div className="dealbay-card flex flex-col justify-between gap-4 bg-gradient-to-r from-[#123B63] to-[#1769AA] p-6 text-white sm:flex-row sm:items-center">
+      <div className="dealbay-card flex flex-col justify-between gap-4 bg-gradient-to-r from-[#07165B] to-[#0879E8] p-6 text-white sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-extrabold">Welcome back, {user.full_name}</h1>
           <p className="mt-1 flex items-center gap-2 text-sm text-blue-100">
@@ -65,7 +65,7 @@ export default function DashboardOverviewPage() {
             • Profile Completion: {user.profile?.completion_percentage ?? 50}%
           </p>
         </div>
-        <Link href="/dashboard/listings" className="rounded-xl bg-white px-4 py-2 text-sm font-bold text-[#123B63] hover:bg-blue-50">
+        <Link href="/dashboard/listings" className="rounded-full bg-[#FF6500] px-5 py-2 text-sm font-bold text-white shadow hover:brightness-110">
           + Post New Listing
         </Link>
       </div>
@@ -75,9 +75,9 @@ export default function DashboardOverviewPage() {
           const Icon = s.icon;
           return (
             <Link key={s.label} href={s.href} className="dealbay-card-hover p-5">
-              <div className="flex items-center justify-between text-[#1769AA]">
+              <div className="flex items-center justify-between text-[#0879E8]">
                 <Icon className="h-5 w-5" />
-                <span className="text-2xl font-extrabold text-[#123B63]">{s.value}</span>
+                <span className="text-2xl font-extrabold text-[#07165B]">{s.value}</span>
               </div>
               <p className="mt-2 text-sm font-semibold text-slate-700">{s.label}</p>
             </Link>
@@ -86,7 +86,7 @@ export default function DashboardOverviewPage() {
       </div>
 
       <div className="dealbay-card p-6">
-        <h2 className="text-lg font-bold text-[#123B63]">Multi-Role Workspace</h2>
+        <h2 className="text-lg font-bold text-[#07165B]">Multi-Role Workspace</h2>
         <p className="mt-1 text-sm text-slate-600">
           Need to sell retail products, quote B2B buyers, hire candidates, or teach courses? Activate additional roles
           under your single DealBay account.
