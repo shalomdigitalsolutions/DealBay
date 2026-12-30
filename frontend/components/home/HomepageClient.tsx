@@ -8,20 +8,28 @@ import {
   BadgeCheck,
   ChevronLeft,
   ChevronRight,
+  MapPin,
   PlusCircle,
   Shield,
   Star,
 } from "lucide-react";
 import { getStaticHomepageData } from "@/data/demo/homepage";
+import {
+  CLASSIFIED_CATEGORIES,
+  DEMO_CLASSIFIED_ADS,
+  formatRelativeDate,
+} from "@/data/demo/classifieds";
 import { api } from "@/lib/api";
 import { USE_STATIC_DATA } from "@/lib/config";
 import { formatINR, formatSalaryLPA, resolveMediaUrl } from "@/lib/utilities";
 import { PostAdModal } from "@/components/modals/PostAdModal";
 import { DEALBAY_SERVICES } from "@/data/servicesNav";
 import { ServiceCard } from "@/components/common/ServiceCard";
+import { MobileHomeView } from "@/components/home/MobileHomeView";
 import type {
   Advertisement,
   BusinessProfile,
+  ClassifiedAd,
   Course,
   Job,
   MatrimonyProfile,
@@ -32,6 +40,7 @@ import type {
 interface HomepageData {
   popular_categories: { id: number; name: string; slug: string; icon: string }[];
   trending_products: Product[];
+  latest_classifieds?: ClassifiedAd[];
   featured_businesses: BusinessProfile[];
   latest_jobs: Job[];
   featured_matrimony: MatrimonyProfile[];
@@ -43,14 +52,14 @@ interface HomepageData {
 const HERO_SLIDES = [
   {
     id: 0,
-    line1: "Big Deals",
-    line2: "Better Living",
-    pill: "Shop • Work • Learn • Grow",
-    subtitle: "Everything you need across Shopping, B2B Wholesale, Jobs, Matrimony, Local Services & Training.",
-    ctaLabel: "Browse Deals",
-    ctaHref: "/shopping",
+    line1: "Buy & Sell",
+    line2: "Near You",
+    pill: "Classifieds • Jobs • B2B • Services",
+    subtitle: "OLX-style local classifieds to buy & sell new or used mobiles, cars, furniture, property & more — plus B2B, Jobs, Matrimony, Services & Learning.",
+    ctaLabel: "Browse Classifieds",
+    ctaHref: "/classifieds",
     image: "/images/banners/hero-slide-1.jpg",
-    alt: "Smiling Indian shopper holding smartphone on DealBay",
+    alt: "Smiling Indian user browsing DealBay Classifieds",
   },
   {
     id: 1,
@@ -100,8 +109,11 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
   const pickNonEmpty = <T,>(arr: T[] | undefined | null, fallback: T[]): T[] =>
     arr && arr.length > 0 ? arr : fallback;
 
-  const categories = pickNonEmpty(data?.popular_categories, staticHome.popular_categories);
-  const products = pickNonEmpty(data?.trending_products, staticHome.trending_products);
+  const latestClassifieds = pickNonEmpty(
+    (data as HomepageData | undefined)?.latest_classifieds,
+    DEMO_CLASSIFIED_ADS
+  );
+  const featuredClassifieds = latestClassifieds.filter((a) => a.is_featured).slice(0, 4);
   const businesses = pickNonEmpty(data?.featured_businesses, staticHome.featured_businesses);
   const jobs = pickNonEmpty(data?.latest_jobs, staticHome.latest_jobs);
   const matrimony = pickNonEmpty(data?.featured_matrimony, staticHome.featured_matrimony);
@@ -112,7 +124,12 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
   const activeSlide = HERO_SLIDES[slideIdx];
 
   return (
-    <div className="bg-[#F7F9FC] pb-8">
+    <div className="bg-white pb-0 md:bg-[#F7F9FC] md:pb-8">
+      {/* Dedicated OLX-Inspired Mobile Homepage (< 768px) */}
+      <MobileHomeView ads={ads} />
+
+      {/* Existing Desktop & Tablet Homepage (>= 768px — completely unchanged) */}
+      <div className="hidden md:block">
       {/* Promotional Hero Banner Section */}
       <section className="mx-auto w-full max-w-7xl px-3.5 pt-2 sm:px-6 sm:pt-5 lg:px-8">
         <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#0B8DF5] via-[#0879E8] to-[#044AB2] shadow-[0_8px_24px_rgba(8,121,232,0.26)] md:rounded-[26px]">
@@ -227,67 +244,77 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
         </div>
       </section>
 
-      {/* Popular Shopping Categories */}
-      {categories.length > 0 && (
-        <section className="dealbay-container mt-10 sm:mt-12">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-extrabold text-[#07165B] sm:text-xl">Popular Shopping Categories</h2>
-            <Link href="/shopping/categories" className="text-xs font-bold text-[#0879E8] hover:underline sm:text-sm">
-              All Categories →
-            </Link>
-          </div>
-          <div className="no-scrollbar mt-3.5 flex gap-2.5 overflow-x-auto pb-1 sm:flex-wrap">
-            {categories.map((cat) => (
-              <Link
-                key={cat.id}
-                href={`/shopping/products?category=${cat.slug}`}
-                className="shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-[#07165B] shadow-sm transition hover:border-[#0879E8] hover:bg-[#E7F6FF] hover:text-[#0879E8] sm:text-sm"
-              >
-                {cat.name}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Trending Products */}
+      {/* Popular Classified Categories */}
       <section className="dealbay-container mt-10 sm:mt-12">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-extrabold text-[#07165B] sm:text-2xl">Trending Products</h2>
-            <p className="text-xs text-slate-600 sm:text-sm">Approved listings from verified Indian sellers</p>
-          </div>
-          <Link href="/shopping" className="shrink-0 text-xs font-bold text-[#0879E8] hover:underline sm:text-sm">
-            View all →
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-extrabold text-[#07165B] sm:text-xl">Popular Classified Categories</h2>
+          <Link href="/classifieds" className="text-xs font-bold text-[#0879E8] hover:underline sm:text-sm">
+            All Categories →
           </Link>
         </div>
+        <div className="no-scrollbar mt-3.5 flex gap-2.5 overflow-x-auto pb-1 sm:flex-wrap">
+          {CLASSIFIED_CATEGORIES.map((cat) => (
+            <Link
+              key={cat.id}
+              href={`/classifieds?category=${cat.slug}`}
+              className="shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-[#07165B] shadow-sm transition hover:border-[#0879E8] hover:bg-[#E7F6FF] hover:text-[#0879E8] sm:text-sm"
+            >
+              {cat.name}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Featured & Latest Classified Ads */}
+      <section className="dealbay-container mt-10 sm:mt-12">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-extrabold text-[#07165B] sm:text-2xl">
+              {featuredClassifieds.length > 0 ? "Featured & Latest Classified Ads" : "Latest Classified Ads"}
+            </h2>
+            <p className="text-xs text-slate-600 sm:text-sm">
+              Buy &amp; sell new and used products directly near you — zero commission
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/classifieds/post"
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FF7A00] to-[#FF5500] px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:brightness-105 sm:text-sm"
+            >
+              <PlusCircle className="h-4 w-4" /> Post Free Ad
+            </Link>
+            <Link href="/classifieds" className="shrink-0 text-xs font-bold text-[#0879E8] hover:underline sm:text-sm">
+              View all →
+            </Link>
+          </div>
+        </div>
         <div className="mt-4 grid grid-cols-2 gap-3.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
-          {products.map((p) => (
-            <Link key={p.id} href={`/shopping/product/${p.slug || p.id}`} className="dealbay-card-hover overflow-hidden">
-              <div className="aspect-[4/3] bg-[#F7F9FC]">
+          {latestClassifieds.slice(0, 8).map((ad) => (
+            <Link key={ad.id} href={`/classifieds/${ad.slug || ad.id}`} className="dealbay-card-hover overflow-hidden">
+              <div className="relative aspect-[4/3] bg-[#F7F9FC]">
                 <img
-                  src={resolveMediaUrl(p.primary_image, "/images/placeholders/shopping.png")}
-                  alt={p.title}
+                  src={resolveMediaUrl(ad.primary_image, "/images/placeholders/shopping.png")}
+                  alt={ad.title}
                   loading="lazy"
                   className="h-full w-full object-cover"
                 />
+                {ad.is_featured && (
+                  <span className="absolute left-2 top-2 rounded-full bg-[#FFD900] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#07165B] shadow-sm">
+                    Featured
+                  </span>
+                )}
               </div>
               <div className="p-3 sm:p-4">
-                <p className="text-[11px] font-bold text-[#0879E8]">{p.category_name}</p>
-                <h3 className="mt-1 line-clamp-2 text-xs font-bold text-[#07165B] sm:text-sm">{p.title}</h3>
+                <p className="text-[11px] font-bold text-[#0879E8]">{ad.category_name}</p>
+                <h3 className="mt-1 line-clamp-2 text-xs font-bold text-[#07165B] sm:text-sm">{ad.title}</h3>
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
-                  <div>
-                    <span className="text-sm font-extrabold text-[#07165B] sm:text-base">{formatINR(p.price)}</span>
-                    {p.mrp && Number(p.mrp) > Number(p.price) && (
-                      <span className="ml-1.5 text-[11px] text-slate-400 line-through">{formatINR(p.mrp)}</span>
-                    )}
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF2B8] px-2 py-0.5 text-[11px] font-bold text-[#07165B]">
-                    <Star className="h-3 w-3 fill-[#FF6500] text-[#FF6500]" /> {p.rating_avg}
+                  <span className="text-sm font-black text-[#04783A] sm:text-base">{formatINR(ad.price)}</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E7F6FF] px-2 py-0.5 text-[10px] font-bold text-[#0879E8]">
+                    {ad.condition.replace("_", " ")}
                   </span>
                 </div>
-                <p className="mt-1.5 truncate text-[11px] text-slate-500">
-                  {p.seller_name} • {p.city}
+                <p className="mt-1.5 flex items-center gap-1 truncate text-[11px] text-slate-500">
+                  <MapPin className="h-3 w-3 shrink-0 text-[#FF6500]" /> {ad.location} • {formatRelativeDate(ad.created_at)}
                 </p>
               </div>
             </Link>
@@ -523,8 +550,8 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
             </p>
           </div>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Link href="/shopping/seller" className="dealbay-btn-primary">
-              Register as Seller
+            <Link href="/classifieds/post" className="dealbay-btn-orange">
+              Post Free Ad
             </Link>
             <Link href="/b2b/suppliers" className="dealbay-btn-secondary bg-white">
               Register B2B Business
@@ -555,6 +582,8 @@ export function HomepageClient({ initialData }: { initialData: HomepageData | nu
           </div>
         </div>
       </section>
+
+      </div>
 
       <PostAdModal open={postOpen} onClose={() => setPostOpen(false)} />
     </div>

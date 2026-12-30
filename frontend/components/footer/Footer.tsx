@@ -20,7 +20,7 @@ export function Footer() {
           <div>
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#FFD900]">Marketplace Modules</h3>
             <ul className="mt-3 space-y-2 text-sm">
-              <li><Link href="/shopping" className="hover:text-white">Shopping Marketplace</Link></li>
+              <li><Link href="/classifieds" className="hover:text-white">Classifieds Marketplace</Link></li>
               <li><Link href="/b2b" className="hover:text-white">B2B Wholesale &amp; Suppliers</Link></li>
               <li><Link href="/jobs" className="hover:text-white">Jobs &amp; Recruitment</Link></li>
               <li><Link href="/matrimony" className="hover:text-white">Matrimony &amp; Matchmaking</Link></li>
@@ -36,7 +36,7 @@ export function Footer() {
               <li><Link href="/register" className="hover:text-white">Create One Account</Link></li>
               <li><Link href="/dashboard" className="hover:text-white">My Dashboard</Link></li>
               <li><Link href="/saved" className="hover:text-white">Saved Items</Link></li>
-              <li><Link href="/shopping/seller" className="hover:text-white">Become a Seller</Link></li>
+              <li><Link href="/classifieds/post" className="hover:text-white">Post a Free Ad</Link></li>
               <li><Link href="/b2b/suppliers" className="hover:text-white">Register B2B Business</Link></li>
             </ul>
           </div>

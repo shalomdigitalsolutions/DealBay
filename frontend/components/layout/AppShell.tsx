@@ -7,16 +7,15 @@ import { Footer } from "@/components/footer/Footer";
 import { BottomMobileNav } from "@/components/navigation/BottomMobileNav";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const isShoppingRoute = pathname === "/shopping" || pathname?.startsWith("/shopping/");
+  const pathname = usePathname() || "";
+  const isAdminPortalRoute =
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
+    pathname === "/super-admin" ||
+    pathname.startsWith("/super-admin/");
 
-  if (isShoppingRoute) {
-    return (
-      <>
-        {children}
-        <BottomMobileNav />
-      </>
-    );
+  if (isAdminPortalRoute) {
+    return <>{children}</>;
   }
 
   return (

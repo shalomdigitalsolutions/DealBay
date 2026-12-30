@@ -3,12 +3,23 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { FileText, Home, MessageCircle, Plus, User } from "lucide-react";
 import { PostAdModal } from "@/components/modals/PostAdModal";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 export function DealBayMobileBottomNav() {
   const pathname = usePathname() || "/";
+  const { user } = useAuth();
   const [postOpen, setPostOpen] = useState(false);
+
+  const { data: notifData } = useQuery({
+    queryKey: ["unread-notifications", user?.id],
+    queryFn: () => api.get<{ unread_count: number }>("/notifications/?unread=1"),
+    enabled: Boolean(user),
+  });
+  const chatBadgeCount = user ? notifData?.unread_count ?? 0 : 0;
 
   const isHome = pathname === "/";
   const isChats = pathname.startsWith("/dashboard/messages");
@@ -18,8 +29,7 @@ export function DealBayMobileBottomNav() {
     !isMyAds &&
     (pathname.startsWith("/dashboard") ||
       pathname.startsWith("/login") ||
-      pathname.startsWith("/register") ||
-      pathname.startsWith("/shopping/account"));
+      pathname.startsWith("/register"));
 
   return (
     <>
@@ -49,14 +59,16 @@ export function DealBayMobileBottomNav() {
           >
             <span className="relative inline-flex">
               <MessageCircle className={`h-5 w-5 ${isChats ? "text-[#FF6500]" : "stroke-[2.1]"}`} />
-              <span className="absolute -right-2 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[9px] font-extrabold text-white ring-2 ring-white">
-                2
-              </span>
+              {chatBadgeCount > 0 && (
+                <span className="absolute -right-2 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[9px] font-extrabold text-white ring-2 ring-white">
+                  {chatBadgeCount > 99 ? "99+" : chatBadgeCount}
+                </span>
+              )}
             </span>
             <span>Chats</span>
           </Link>
 
-          {/* 3. Post Ad (Large Elevated Orange Circular Plus Button) */}
+          {/* 3. Post Ad (Large Elevated Blue/Orange Circular Plus Button) */}
           <div className="flex flex-col items-center justify-end pb-0.5">
             <button
               type="button"
@@ -64,7 +76,7 @@ export function DealBayMobileBottomNav() {
               aria-label="Post Ad"
               className="group flex flex-col items-center focus:outline-none"
             >
-              <span className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-b from-[#FF8B00] to-[#FF5200] text-white shadow-[0_6px_18px_rgba(255,101,0,0.45)] ring-4 ring-white transition-transform active:scale-95">
+              <span className="-mt-7 flex h-[54px] w-[54px] items-center justify-center rounded-full bg-gradient-to-br from-[#FF7A00] to-[#FF5200] text-white shadow-[0_6px_18px_rgba(255,101,0,0.42)] ring-4 ring-[#0879E8]/20 transition-transform active:scale-95">
                 <Plus className="h-7 w-7 stroke-[2.8]" />
               </span>
               <span className="mt-0.5 text-[11px] font-extrabold text-[#FF6500]">Post Ad</span>

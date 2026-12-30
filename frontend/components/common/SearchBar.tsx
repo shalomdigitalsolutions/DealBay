@@ -10,22 +10,32 @@ interface SearchBarProps {
   variant?: "mobile" | "desktop";
   targetPath?: string;
   queryParamName?: string;
+  city?: string;
   className?: string;
   onSearchSubmit?: (query: string) => void;
 }
 
 export function SearchBar({
   initialQuery = "",
-  placeholder = "Search for Products, Jobs, Services...",
+  placeholder = "Search Products, Jobs, Services...",
   variant = "mobile",
   targetPath = "/search",
   queryParamName = "q",
+  city = "",
   className = "",
   onSearchSubmit,
 }: SearchBarProps) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [listening, setListening] = useState(false);
+
+  const buildUrl = (q: string) => {
+    const params = new URLSearchParams();
+    if (q) params.set(queryParamName, q);
+    if (city && city !== "All India") params.set("city", city);
+    const qs = params.toString();
+    return qs ? `${targetPath}?${qs}` : targetPath;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,7 +44,7 @@ export function SearchBar({
       onSearchSubmit(trimmed);
       return;
     }
-    router.push(trimmed ? `${targetPath}?${queryParamName}=${encodeURIComponent(trimmed)}` : targetPath);
+    router.push(buildUrl(trimmed));
   };
 
   const handleVoiceSearch = () => {
@@ -57,7 +67,7 @@ export function SearchBar({
           setListening(false);
           if (transcript) {
             setQuery(transcript);
-            router.push(`${targetPath}?${queryParamName}=${encodeURIComponent(transcript)}`);
+            router.push(buildUrl(transcript));
           }
         };
         recognition.onerror = () => setListening(false);

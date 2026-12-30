@@ -16,11 +16,13 @@ api_v1_patterns = [
     path("matrimony/", include("apps.matrimony.urls")),
     path("services/", include("apps.services.urls")),
     path("education/", include("apps.education.urls")),
+    path("classifieds/", include("apps.classifieds.urls")),
     path("messages/", include("apps.messaging.urls")),
     path("notifications/", include("apps.notifications.urls")),
     path("payments/", include("apps.payments.urls")),
     path("advertisements/", include("apps.advertisements.urls")),
     path("management/", include("apps.moderation.urls")),
+    path("admin-portal/", include("apps.admin_portal.urls")),
     path("analytics/", include("apps.analytics.urls")),
 ]
 

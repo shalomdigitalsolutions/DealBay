@@ -12,7 +12,6 @@ import {
   LayoutGrid,
   LogIn,
   MoreVertical,
-  ShoppingCart,
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
@@ -42,18 +41,7 @@ export function DealBayMobileHeader({
     enabled: Boolean(user),
   });
 
-  const { data: cartData } = useQuery({
-    queryKey: ["cart-summary", user?.id],
-    queryFn: () => api.get<{ item_count: number }>("/shopping/cart/"),
-    enabled: Boolean(user) && rightAction === "cart" && cartCountOverride === undefined,
-  });
-
-  const badgeCount =
-    rightAction === "cart"
-      ? cartCountOverride ?? (user ? cartData?.item_count ?? 0 : 3)
-      : user
-      ? notifData?.unread_count ?? 0
-      : 3;
+  const badgeCount = user ? notifData?.unread_count ?? 0 : 0;
 
   const handleBack = () => {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -81,35 +69,20 @@ export function DealBayMobileHeader({
           <DealBayLogo showTagline size="sm" />
         </Link>
 
-        {/* Right Cart/Notification + Three-Dot Menu */}
+        {/* Right Notification + Three-Dot Menu */}
         <div className="flex items-center gap-0.5">
-          {rightAction === "cart" ? (
-            <Link
-              href="/shopping/cart"
-              aria-label="Shopping Cart"
-              className="relative flex h-9 w-9 items-center justify-center rounded-full text-[#07165B] transition hover:bg-[#E7F6FF]"
-            >
-              <ShoppingCart className="h-5 w-5 stroke-[2.1]" />
-              {badgeCount > 0 && (
-                <span className="absolute right-0.5 top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[9.5px] font-extrabold text-white ring-2 ring-white">
-                  {badgeCount}
-                </span>
-              )}
-            </Link>
-          ) : (
-            <Link
-              href="/dashboard/notifications"
-              aria-label="Notifications"
-              className="relative flex h-9 w-9 items-center justify-center rounded-full text-[#07165B] transition hover:bg-[#E7F6FF]"
-            >
-              <Bell className="h-5 w-5 stroke-[2.1]" />
-              {badgeCount > 0 && (
-                <span className="absolute right-0.5 top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[9.5px] font-extrabold text-white ring-2 ring-white">
-                  {badgeCount}
-                </span>
-              )}
-            </Link>
-          )}
+          <Link
+            href="/dashboard/notifications"
+            aria-label="Notifications"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full text-[#07165B] transition hover:bg-[#E7F6FF]"
+          >
+            <Bell className="h-5 w-5 stroke-[2.1]" />
+            {badgeCount > 0 && (
+              <span className="absolute right-0.5 top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[9.5px] font-extrabold text-white ring-2 ring-white">
+                {badgeCount}
+              </span>
+            )}
+          </Link>
 
           <button
             type="button"

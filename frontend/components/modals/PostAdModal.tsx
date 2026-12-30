@@ -15,9 +15,9 @@ import { useAuth } from "@/lib/auth";
 
 const POST_OPTIONS = [
   {
-    title: "Sell a Product",
-    desc: "List electronics, fashion, handloom, or groceries on Shopping Marketplace.",
-    href: "/dashboard/listings?create=product",
+    title: "Post a Free Classified Ad",
+    desc: "Buy & sell new or used mobiles, cars, furniture, electronics, rentals & more.",
+    href: "/classifieds/post",
     icon: ShoppingBag,
     color: "bg-[#E7F6FF] text-[#0879E8]",
   },

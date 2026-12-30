@@ -273,3 +273,41 @@ export interface Advertisement {
   placement: string;
   module: string;
 }
+
+export type ClassifiedCondition = "new" | "like_new" | "good" | "fair";
+
+export interface ClassifiedCategory {
+  id: number;
+  name: string;
+  slug: string;
+  icon: string;
+  description?: string;
+}
+
+export interface ClassifiedAd {
+  id: number;
+  slug: string;
+  title: string;
+  description: string;
+  price: string;
+  is_negotiable: boolean;
+  category: number;
+  category_name: string;
+  category_slug: string;
+  condition: ClassifiedCondition;
+  location: string;
+  city: string;
+  state: string;
+  seller_name: string;
+  seller_phone: string;
+  seller_verified: boolean;
+  seller_member_since: string;
+  seller_type: "Individual" | "Dealer" | "Owner";
+  images: string[];
+  primary_image: string;
+  is_featured?: boolean;
+  views_count: number;
+  created_at: string;
+  status: "active" | "sold" | "pending_review";
+  owner_id?: number | null;
+}

@@ -2,16 +2,16 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Bookmark, Briefcase, Heart, ShoppingBag, Sparkles } from "lucide-react";
+import { ArrowRight, Bookmark, Briefcase, Heart, MapPin, Sparkles, Tag } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { DEMO_JOBS } from "@/data/demo/jobs";
-import { DEMO_SHOPPING_PRODUCTS_30 } from "@/data/demo/shopping";
+import { DEMO_CLASSIFIED_ADS, formatRelativeDate } from "@/data/demo/classifieds";
 import { DEMO_SERVICES } from "@/data/demo/services";
 import { formatINR, formatSalaryLPA, resolveMediaUrl } from "@/lib/utilities";
 
 export default function SavedPage() {
   const { user } = useAuth();
-  const savedProducts = DEMO_SHOPPING_PRODUCTS_30.slice(0, 4);
+  const savedAds = DEMO_CLASSIFIED_ADS.slice(0, 4);
   const savedJobs = DEMO_JOBS.slice(0, 2);
   const savedServices = DEMO_SERVICES.slice(0, 2);
 
@@ -29,10 +29,10 @@ export default function SavedPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
-            href="/shopping/wishlist"
+            href="/classifieds"
             className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#07165B] hover:bg-[#FFD900]"
           >
-            <Heart className="h-4 w-4 text-[#FF6500]" /> Shopping Wishlist
+            <Heart className="h-4 w-4 text-[#FF6500]" /> Browse Classifieds
           </Link>
           {!user && (
             <Link
@@ -45,34 +45,37 @@ export default function SavedPage() {
         </div>
       </div>
 
-      {/* Saved Products */}
+      {/* Saved Classified Ads */}
       <section className="mt-8">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#07165B] sm:text-xl">
-            <ShoppingBag className="h-5 w-5 text-[#0879E8]" /> Saved Shopping Deals
+            <Tag className="h-5 w-5 text-[#0879E8]" /> Saved Classified Ads
           </h2>
-          <Link href="/shopping/products" className="text-xs font-bold text-[#0879E8] hover:underline sm:text-sm">
-            Explore Shopping →
+          <Link href="/classifieds" className="text-xs font-bold text-[#0879E8] hover:underline sm:text-sm">
+            Explore Classifieds →
           </Link>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {savedProducts.map((p) => (
+          {savedAds.map((ad) => (
             <Link
-              key={p.id}
-              href={`/shopping/product/${p.slug || p.id}`}
+              key={ad.id}
+              href={`/classifieds/${ad.slug || ad.id}`}
               className="dealbay-card-hover overflow-hidden"
             >
-              <div className="aspect-square bg-[#F7F9FC] p-2">
+              <div className="aspect-[4/3] bg-[#F7F9FC]">
                 <img
-                  src={resolveMediaUrl(p.primary_image, "/images/placeholders/shopping.png")}
-                  alt={p.title}
-                  className="h-full w-full rounded-xl object-contain"
+                  src={resolveMediaUrl(ad.primary_image, "/images/placeholders/shopping.png")}
+                  alt={ad.title}
+                  className="h-full w-full object-cover"
                 />
               </div>
               <div className="p-3.5">
-                <p className="text-[11px] font-bold text-[#0879E8]">{p.category_name}</p>
-                <h3 className="mt-0.5 line-clamp-2 text-xs font-bold text-[#07165B] sm:text-sm">{p.title}</h3>
-                <p className="mt-1.5 text-sm font-extrabold text-[#07165B]">{formatINR(p.price)}</p>
+                <p className="text-[11px] font-bold text-[#0879E8]">{ad.category_name}</p>
+                <h3 className="mt-0.5 line-clamp-2 text-xs font-bold text-[#07165B] sm:text-sm">{ad.title}</h3>
+                <p className="mt-1.5 text-sm font-extrabold text-[#04783A]">{formatINR(ad.price)}</p>
+                <p className="mt-1 flex items-center gap-1 truncate text-[11px] text-slate-500">
+                  <MapPin className="h-3 w-3 shrink-0 text-[#FF6500]" /> {ad.location} • {formatRelativeDate(ad.created_at)}
+                </p>
               </div>
             </Link>
           ))}

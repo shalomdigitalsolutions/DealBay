@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -18,6 +19,7 @@ User = get_user_model()
 @override_settings(DEBUG=True)
 class DealBayFullWorkflowTests(APITestCase):
     def setUp(self):
+        cache.clear()
         ensure_default_roles()
         self.admin = User.objects.create_superuser(
             email="admin.test@dealbay.local",

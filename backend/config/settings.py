@@ -2,6 +2,7 @@ import os
 from datetime import timedelta
 from pathlib import Path
 from urllib.parse import unquote, urlparse
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -16,11 +17,17 @@ def env_csv(name: str, default: str = "") -> list[str]:
     return [item.strip().rstrip("/") for item in os.getenv(name, default).split(",") if item.strip()]
 
 
-SECRET_KEY = os.getenv(
-    "DJANGO_SECRET_KEY",
-    "dealbay-dev-insecure-key-change-before-production-deployment-2026",
-)
 DEBUG = env_bool("DJANGO_DEBUG", True)
+
+_DEV_SECRET_FALLBACK = "dealbay-dev-insecure-key-change-before-production-deployment-2026"
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "").strip()
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = _DEV_SECRET_FALLBACK
+    else:
+        raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG=False.")
+elif not DEBUG and (SECRET_KEY == _DEV_SECRET_FALLBACK or SECRET_KEY.startswith("dealbay-local-dev") or len(SECRET_KEY) < 32):
+    raise ImproperlyConfigured("Production DJANGO_SECRET_KEY must be strong (at least 32 chars) and not a dev placeholder.")
 
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 
@@ -62,6 +69,8 @@ INSTALLED_APPS = [
     "apps.matrimony",
     "apps.services",
     "apps.education",
+    "apps.classifieds",
+    "apps.admin_portal",
 ]
 
 MIDDLEWARE = [
@@ -170,9 +179,10 @@ STORAGES = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# CORS & CSRF (supports Vercel production domain and Railway HTTPS origin)
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000").strip().rstrip("/")
-CORS_ALLOWED_ORIGINS = env_csv("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+# CORS & CSRF (in production DEBUG=False, do not silently trust localhost origins)
+_DEV_ORIGIN_DEFAULT = "http://localhost:3000,http://127.0.0.1:3000" if DEBUG else ""
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000" if DEBUG else "").strip().rstrip("/")
+CORS_ALLOWED_ORIGINS = env_csv("CORS_ALLOWED_ORIGINS", _DEV_ORIGIN_DEFAULT)
 if FRONTEND_URL and FRONTEND_URL not in CORS_ALLOWED_ORIGINS:
     CORS_ALLOWED_ORIGINS.append(FRONTEND_URL)
 
@@ -181,7 +191,7 @@ CORS_ALLOWED_ORIGIN_REGEXES = [
 ]
 CORS_ALLOW_CREDENTIALS = True
 
-CSRF_TRUSTED_ORIGINS = env_csv("CSRF_TRUSTED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+CSRF_TRUSTED_ORIGINS = env_csv("CSRF_TRUSTED_ORIGINS", _DEV_ORIGIN_DEFAULT)
 if FRONTEND_URL and FRONTEND_URL not in CSRF_TRUSTED_ORIGINS:
     CSRF_TRUSTED_ORIGINS.append(FRONTEND_URL)
 if RAILWAY_PUBLIC_DOMAIN:
@@ -189,16 +199,24 @@ if RAILWAY_PUBLIC_DOMAIN:
     if railway_https not in CSRF_TRUSTED_ORIGINS:
         CSRF_TRUSTED_ORIGINS.append(railway_https)
 
-# Caching
+# Caching (graceful degradation on transient Redis outages)
 USE_REDIS = env_bool("USE_REDIS", False)
 if USE_REDIS:
     CACHES = {
         "default": {
             "BACKEND": "django_redis.cache.RedisCache",
             "LOCATION": os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0"),
-            "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+            "OPTIONS": {
+                "CLIENT_CLASS": "django_redis.client.DefaultClient",
+                "IGNORE_EXCEPTIONS": True,
+                "SOCKET_CONNECT_TIMEOUT": 2,
+                "SOCKET_TIMEOUT": 2,
+                "RETRY_ON_TIMEOUT": True,
+                "CONNECTION_POOL_KWARGS": {"max_connections": 50},
+            },
         }
     }
+    DJANGO_REDIS_LOG_IGNORED_EXCEPTIONS = True
 else:
     CACHES = {
         "default": {
@@ -207,10 +225,22 @@ else:
         }
     }
 
-# Celery
+# Celery (reliability: acks_late, worker-loss rejection, startup retry, beat schedule)
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://127.0.0.1:6379/1")
 CELERY_RESULT_BACKEND = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
 CELERY_TASK_ALWAYS_EAGER = not USE_REDIS
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_SOFT_TIME_LIMIT = 60
+CELERY_TASK_TIME_LIMIT = 120
+CELERY_BEAT_SCHEDULE = {
+    "expire-classified-ads-daily": {
+        "task": "apps.classifieds.tasks.expire_classified_ads_task",
+        "schedule": timedelta(hours=24),
+    },
+}
 
 # DRF & JWT
 REST_FRAMEWORK = {
@@ -237,12 +267,13 @@ REST_FRAMEWORK = {
         "anon": "200/minute",
         "user": "600/minute",
         "auth": "20/minute",
+        "contact": "15/minute",
     },
 }
 
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(hours=4),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=14),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=int(os.getenv("JWT_ACCESS_MINUTES", "60"))),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=int(os.getenv("JWT_REFRESH_DAYS", "14"))),
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
@@ -287,16 +318,27 @@ MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_DOCUMENT_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".doc", ".docx"}
 
-# Logging for Railway / Gunicorn stdout
+# Structured stdout logging for Gunicorn / containers / log aggregators
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "formatters": {
+        "standard": {
+            "format": "[%(asctime)s] %(levelname)s %(name)s: %(message)s",
+        },
+    },
     "handlers": {
-        "console": {"class": "logging.StreamHandler"},
+        "console": {"class": "logging.StreamHandler", "formatter": "standard"},
     },
     "root": {
         "handlers": ["console"],
         "level": os.getenv("DJANGO_LOG_LEVEL", "INFO"),
+    },
+    "loggers": {
+        "django.request": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "django_redis": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "dealbay": {"handlers": ["console"], "level": os.getenv("DJANGO_LOG_LEVEL", "INFO"), "propagate": False},
+        "celery": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
 
@@ -309,4 +351,9 @@ if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_HTTPONLY = True
+    CSRF_COOKIE_HTTPONLY = False
+    SECURE_HSTS_SECONDS = int(os.getenv("DJANGO_HSTS_SECONDS", "31536000"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
     X_FRAME_OPTIONS = "DENY"

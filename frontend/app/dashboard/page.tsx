@@ -10,9 +10,9 @@ import { useAuth } from "@/lib/auth";
 export default function DashboardOverviewPage() {
   const { user } = useAuth();
 
-  const { data: orders } = useQuery({
-    queryKey: ["dash-orders", user?.id],
-    queryFn: () => api.get<{ count: number }>("/shopping/orders/"),
+  const { data: myAds } = useQuery({
+    queryKey: ["dash-my-classifieds", user?.id],
+    queryFn: () => api.get<{ count: number }>("/classifieds/ads/?mine=1"),
   });
   const { data: submissions } = useQuery({
     queryKey: ["dash-subs", user?.id],
@@ -38,7 +38,7 @@ export default function DashboardOverviewPage() {
   if (!user) return null;
 
   const stats = [
-    { label: "Orders", value: orders?.count ?? 0, href: "/dashboard/orders", icon: Package },
+    { label: "My Classified Ads", value: myAds?.count ?? 0, href: "/classifieds", icon: Package },
     { label: "My Submissions", value: submissions?.count ?? 0, href: "/dashboard/listings", icon: PlusCircle },
     { label: "Job Applications", value: apps?.count ?? 0, href: "/dashboard/applications", icon: Briefcase },
     { label: "Service Bookings", value: bookings?.count ?? 0, href: "/dashboard/bookings", icon: Wrench },
@@ -65,8 +65,8 @@ export default function DashboardOverviewPage() {
             • Profile Completion: {user.profile?.completion_percentage ?? 50}%
           </p>
         </div>
-        <Link href="/dashboard/listings" className="rounded-full bg-[#FF6500] px-5 py-2 text-sm font-bold text-white shadow hover:brightness-110">
-          + Post New Listing
+        <Link href="/classifieds/post" className="rounded-full bg-[#FF6500] px-5 py-2 text-sm font-bold text-white shadow hover:brightness-110">
+          + Post Free Ad
         </Link>
       </div>
 
@@ -88,7 +88,7 @@ export default function DashboardOverviewPage() {
       <div className="dealbay-card p-6">
         <h2 className="text-lg font-bold text-[#07165B]">Multi-Role Workspace</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Need to sell retail products, quote B2B buyers, hire candidates, or teach courses? Activate additional roles
+          Need to post classified ads, quote B2B buyers, hire candidates, or teach courses? Activate additional roles
           under your single DealBay account.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">

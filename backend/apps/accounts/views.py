@@ -46,6 +46,22 @@ def _find_user_by_identifier(identifier: str):
     ).first()
 
 
+def _revoke_all_user_tokens(user: User) -> int:
+    """Blacklist all outstanding JWT refresh tokens and deactivate recorded sessions for a user."""
+    revoked = 0
+    try:
+        from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+
+        for token in OutstandingToken.objects.filter(user=user):
+            _, created = BlacklistedToken.objects.get_or_create(token=token)
+            if created:
+                revoked += 1
+    except Exception:
+        pass
+    UserSession.objects.filter(user=user, is_active=True).update(is_active=False)
+    return revoked
+
+
 def _issue_tokens_for_user(user: User, request) -> dict:
     refresh = RefreshToken.for_user(user)
     jti = str(refresh.get("jti", ""))
@@ -205,7 +221,7 @@ class ResetPasswordView(APIView):
             return Response({"detail": "Invalid or expired reset OTP."}, status=status.HTTP_400_BAD_REQUEST)
         user.set_password(serializer.validated_data["new_password"])
         user.save(update_fields=["password", "updated_at"])
-        UserSession.objects.filter(user=user, is_active=True).update(is_active=False)
+        _revoke_all_user_tokens(user)
         return Response({"message": "Password has been reset successfully. Please log in."})
 
 
@@ -321,6 +337,7 @@ class ChangePasswordView(APIView):
             return Response({"detail": "New password must be at least 8 characters."}, status=status.HTTP_400_BAD_REQUEST)
         request.user.set_password(new_pw)
         request.user.save(update_fields=["password", "updated_at"])
+        _revoke_all_user_tokens(request.user)
         return Response({"message": "Password updated successfully."})
 
 
@@ -335,5 +352,5 @@ class DeactivateAccountView(APIView):
         request.user.is_deleted = True
         request.user.deleted_at = timezone.now()
         request.user.save(update_fields=["is_active", "is_deleted", "deleted_at", "updated_at"])
-        UserSession.objects.filter(user=request.user).update(is_active=False)
+        _revoke_all_user_tokens(request.user)
         return Response({"message": "Your account has been deactivated."})

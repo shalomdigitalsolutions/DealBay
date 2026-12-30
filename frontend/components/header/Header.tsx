@@ -7,26 +7,29 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
   Bookmark,
+  Check,
   ChevronDown,
+  Heart,
   LayoutDashboard,
   LogOut,
+  MapPin,
   Menu,
   MessageSquare,
   Plus,
   ShieldCheck,
-  ShoppingCart,
   User,
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { POPULAR_MOBILE_CITIES, useSelectedCity } from "@/lib/location";
 import { DealBayLogo } from "@/components/common/DealBayLogo";
 import { SearchBar } from "@/components/common/SearchBar";
 import { PostAdModal } from "@/components/modals/PostAdModal";
 import { DealBayMobileHeader } from "@/components/navigation/DealBayMobileHeader";
 
 const NAV_MODULES = [
-  { label: "Shopping", href: "/shopping" },
+  { label: "Classifieds", href: "/classifieds" },
   { label: "B2B Marketplace", href: "/b2b" },
   { label: "Jobs", href: "/jobs" },
   { label: "Matrimony", href: "/matrimony" },
@@ -37,9 +40,9 @@ const NAV_MODULES = [
 const GUEST_PREVIEW_NOTIFICATIONS = [
   {
     id: 1,
-    title: "Big Deals Festival Live",
-    message: "Up to 35% off on 5G smartphones, laptops & Indian handlooms.",
-    href: "/shopping",
+    title: "Classifieds Marketplace Live",
+    message: "Buy & sell new or used mobiles, cars, furniture & electronics near you.",
+    href: "/classifieds",
   },
   {
     id: 2,
@@ -63,6 +66,8 @@ export function Header() {
   const [postOpen, setPostOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [cityOpen, setCityOpen] = useState(false);
+  const [selectedCity, setSelectedCity] = useSelectedCity();
 
   const { data: notifData } = useQuery({
     queryKey: ["unread-notifications", user?.id],
@@ -74,21 +79,13 @@ export function Header() {
     enabled: Boolean(user),
   });
 
-  const { data: cartData } = useQuery({
-    queryKey: ["cart-summary", user?.id],
-    queryFn: () => api.get<{ item_count: number }>("/shopping/cart/"),
-    enabled: Boolean(user),
-  });
-
-  const unreadCount = user ? notifData?.unread_count ?? 0 : 3;
-  const cartCount = cartData?.item_count || 0;
+  const unreadCount = user ? notifData?.unread_count ?? 0 : 0;
   const isModuleRoute =
     pathname.startsWith("/b2b") ||
     pathname.startsWith("/jobs") ||
     pathname.startsWith("/matrimony") ||
     pathname.startsWith("/education") ||
     pathname.startsWith("/services");
-  const isB2BRoute = pathname.startsWith("/b2b");
 
   return (
     <>
@@ -97,14 +94,14 @@ export function Header() {
         <div className="hidden border-b border-blue-950/10 bg-[#07165B] text-xs text-blue-100 md:block">
           <div className="dealbay-container flex h-8 items-center justify-between">
             <p className="truncate font-medium">
-              DealBay India — Everything You Need. One Place. • Shopping • B2B • Jobs • Matrimony • Services • Learning
+              DealBay India — Everything You Need. One Place. • Classifieds • B2B • Jobs • Matrimony • Services • Learning
             </p>
             <div className="flex items-center gap-5 font-semibold">
               <Link href="/explore" className="transition hover:text-[#FFD900]">
                 Explore All
               </Link>
-              <Link href="/shopping/seller" className="text-[#FFD900] transition hover:text-white">
-                Sell on DealBay
+              <Link href="/classifieds/post" className="text-[#FFD900] transition hover:text-white">
+                Post Free Ad
               </Link>
               <Link href="/help" className="transition hover:text-white">
                 Help &amp; Support
@@ -116,35 +113,46 @@ export function Header() {
         {/* Mobile Header (< md): Module header for individual modules, Homepage header for / and non-module routes */}
         {isModuleRoute ? (
           <DealBayMobileHeader
-            rightAction={isB2BRoute ? "cart" : "notifications"}
+            rightAction="notifications"
             moduleMenuLinks={NAV_MODULES}
           />
         ) : (
-          <div className="md:hidden">
-            <div className="mx-auto flex h-[62px] items-center justify-between px-3.5">
-              <button
-                type="button"
-                onClick={() => setMobileOpen((v) => !v)}
-                aria-label="Open navigation menu"
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-[#07165B] transition hover:bg-[#E7F6FF]"
-              >
-                {mobileOpen ? <X className="h-6 w-6 stroke-[2.4]" /> : <Menu className="h-6 w-6 stroke-[2.4]" />}
-              </button>
-
-              <Link href="/" aria-label="DealBay Home" className="flex items-center justify-center">
-                <DealBayLogo showTagline size="md" />
+          <div className="overflow-x-clip bg-white md:hidden">
+            {/* Compact OLX-style Top Row: Logo left, Location + Wishlist + Notification right */}
+            <div className="mx-auto flex h-[54px] items-center justify-between gap-1 px-2 min-[360px]:gap-2 min-[360px]:px-3">
+              <Link href="/" aria-label="DealBay Home" className="flex shrink-0 items-center">
+                <DealBayLogo size="sm" />
               </Link>
 
-              <div className="relative">
+              <div className="flex min-w-0 items-center gap-0.5 min-[360px]:gap-1">
+                <button
+                  type="button"
+                  onClick={() => setCityOpen(true)}
+                  aria-label="Select location"
+                  className="flex min-w-0 max-w-[96px] items-center gap-0.5 rounded-full border border-slate-200 bg-[#F4F6F9] px-2 py-1 text-[10.5px] font-bold text-[#07165B] transition active:scale-[0.98] hover:border-[#0879E8] min-[360px]:max-w-[128px] min-[360px]:gap-1 min-[360px]:px-2.5 min-[360px]:py-1.5 min-[360px]:text-[11.5px]"
+                >
+                  <MapPin className="h-3 w-3 shrink-0 text-[#FF6500] min-[360px]:h-3.5 min-[360px]:w-3.5" />
+                  <span className="truncate">{selectedCity}</span>
+                  <ChevronDown className="h-2.5 w-2.5 shrink-0 text-slate-500 min-[360px]:h-3 min-[360px]:w-3" />
+                </button>
+
+                <Link
+                  href="/saved"
+                  aria-label="Wishlist"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#07165B] transition hover:bg-[#E7F6FF] min-[360px]:h-9 min-[360px]:w-9"
+                >
+                  <Heart className="h-[18px] w-[18px] stroke-[2.1] min-[360px]:h-[20px] min-[360px]:w-[20px]" />
+                </Link>
+
                 <button
                   type="button"
                   onClick={() => setNotifOpen((o) => !o)}
                   aria-label="Notifications"
-                  className="relative flex h-10 w-10 items-center justify-center rounded-xl text-[#07165B] transition hover:bg-[#E7F6FF]"
+                  className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#07165B] transition hover:bg-[#E7F6FF] min-[360px]:h-9 min-[360px]:w-9"
                 >
-                  <Bell className="h-6 w-6 stroke-[2.1]" />
+                  <Bell className="h-[18px] w-[18px] stroke-[2.1] min-[360px]:h-[20px] min-[360px]:w-[20px]" />
                   {unreadCount > 0 && (
-                    <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-extrabold text-white ring-2 ring-white">
+                    <span className="absolute right-0 top-0 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[9px] font-extrabold text-white ring-2 ring-white min-[360px]:right-0.5 min-[360px]:top-0.5 min-[360px]:h-[17px] min-[360px]:min-w-[17px] min-[360px]:text-[9.5px]">
                       {unreadCount}
                     </span>
                   )}
@@ -152,9 +160,13 @@ export function Header() {
               </div>
             </div>
 
-            {/* Mobile Search Bar below header */}
-            <div className="px-3.5 pb-3 pt-0.5">
-              <SearchBar variant="mobile" />
+            {/* Full-width OLX-style Rounded Search Bar */}
+            <div className="border-b border-slate-100 px-3 pb-2.5 pt-0.5">
+              <SearchBar
+                variant="mobile"
+                placeholder="Search Products, Jobs, Services..."
+                city={selectedCity}
+              />
             </div>
           </div>
         )}
@@ -184,24 +196,10 @@ export function Header() {
               <Link
                 href="/saved"
                 className="hidden h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-[#F7F9FC] text-[#07165B] transition hover:border-[#0879E8] hover:bg-[#E7F6FF] hover:text-[#0879E8] lg:flex"
-                title="Saved Items"
+                title="Saved Ads & Items"
                 aria-label="Saved Items"
               >
                 <Bookmark className="h-[18px] w-[18px]" />
-              </Link>
-
-              <Link
-                href="/shopping/cart"
-                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-[#F7F9FC] text-[#07165B] transition hover:border-[#0879E8] hover:bg-[#E7F6FF] hover:text-[#0879E8] lg:h-10 lg:w-10"
-                title="Shopping Cart"
-                aria-label="Shopping Cart"
-              >
-                <ShoppingCart className="h-[17px] w-[17px] lg:h-[18px] lg:w-[18px]" />
-                {cartCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#0879E8] px-1 text-[10px] font-bold text-white">
-                    {cartCount}
-                  </span>
-                )}
               </Link>
 
               <div className="relative">
@@ -480,8 +478,8 @@ export function Header() {
                     <Link href="/saved" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2 hover:bg-slate-50">
                       Saved Items
                     </Link>
-                    <Link href="/shopping/cart" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2 hover:bg-slate-50">
-                      Shopping Cart
+                    <Link href="/classifieds/post" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2 font-bold text-[#FF6500] hover:bg-[#FFF2B8]/40">
+                      Post Free Ad
                     </Link>
                     <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2 hover:bg-slate-50">
                       My Account &amp; Dashboard
@@ -512,6 +510,60 @@ export function Header() {
       </header>
 
       <PostAdModal open={postOpen} onClose={() => setPostOpen(false)} />
+
+      {/* Mobile Location Picker Bottom Sheet */}
+      {cityOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose location"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#07165B]/50 backdrop-blur-[1px] md:hidden"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCityOpen(false);
+          }}
+        >
+          <div className="max-h-[75vh] w-full overflow-y-auto rounded-t-[24px] bg-white p-4 pb-6 shadow-2xl">
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200" />
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-[#FF6500]" />
+                <h2 className="text-base font-extrabold text-[#07165B]">Select Location</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCityOpen(false)}
+                aria-label="Close location picker"
+                className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {POPULAR_MOBILE_CITIES.map((city) => {
+                const active = selectedCity === city;
+                return (
+                  <button
+                    key={city}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCity(city);
+                      setCityOpen(false);
+                    }}
+                    className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition ${
+                      active
+                        ? "border-[#0879E8] bg-[#E7F6FF] text-[#0879E8]"
+                        : "border-slate-200 bg-[#F8FAFC] text-[#07165B] hover:border-[#0879E8]/50"
+                    }`}
+                  >
+                    <span className="truncate">{city}</span>
+                    {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

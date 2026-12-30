@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Briefcase, ChevronRight, GraduationCap, ShoppingCart } from "lucide-react";
+import { Briefcase, ChevronRight, GraduationCap, ShoppingCart, Tag } from "lucide-react";
 import type { ServiceCardData, ServiceCardTheme } from "@/data/servicesNav";
 
 export type { ServiceCardData, ServiceCardTheme } from "@/data/servicesNav";
@@ -10,6 +10,8 @@ export { DEALBAY_SERVICES } from "@/data/servicesNav";
 
 function ServiceEmblem({ id }: { id: ServiceCardTheme }) {
   switch (id) {
+    case "classifieds":
+      return <Tag className="h-6 w-6 text-white stroke-[2.2]" />;
     case "shopping":
       return <ShoppingCart className="h-6 w-6 text-white stroke-[2.2]" />;
     case "b2b":

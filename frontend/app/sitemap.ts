@@ -5,7 +5,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     "",
     "/explore",
-    "/shopping",
+    "/classifieds",
+    "/classifieds/post",
     "/b2b",
     "/jobs",
     "/matrimony",

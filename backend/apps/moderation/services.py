@@ -10,6 +10,7 @@ from apps.notifications.services import notify_user
 TARGET_MODEL_MAP = {
     "seller_profile": ("shopping", "SellerProfile"),
     "product": ("shopping", "Product"),
+    "classified_ad": ("classifieds", "ClassifiedAd"),
     "business_profile": ("b2b", "BusinessProfile"),
     "b2b_listing": ("b2b", "B2BListing"),
     "employer_profile": ("jobs", "EmployerProfile"),
@@ -24,6 +25,7 @@ TARGET_MODEL_MAP = {
 TARGET_LINK_MAP = {
     "seller_profile": "/dashboard/listings",
     "product": "/dashboard/listings",
+    "classified_ad": "/classifieds",
     "business_profile": "/dashboard/listings",
     "b2b_listing": "/dashboard/listings",
     "employer_profile": "/dashboard/listings",

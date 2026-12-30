@@ -1,0 +1,201 @@
+# DealBay India — Resource-Tuned Linux Staging Stack (Target: Ubuntu 24.04, 4 vCPU, 8 GB RAM)
+# Resource budget (total ~7.0 GB allocated, ~1.0 GB reserved for OS + kernel page cache):
+#   - MySQL 8.0      : 2.5 GB RAM limit (innodb_buffer_pool_size=1536M, max_connections=200)
+#   - Django/Gunicorn: 1.5 GB RAM limit (5 workers x 4 threads = 20 concurrent reqs/node; DB_CONN_MAX_AGE=60)
+#   - Next.js prod   : 1.0 GB RAM limit (NODE_OPTIONS=--max-old-space-size=768)
+#   - Redis 7        : 512 MB RAM limit (maxmemory 384mb, allkeys-lru, AOF enabled)
+#   - Celery worker  : 768 MB RAM limit (concurrency=2 — fits 4 vCPU alongside web + DB)
+#   - Celery beat    : 256 MB RAM limit (single scheduler instance)
+#   - Nginx          : 256 MB RAM limit (worker_processes auto, worker_connections 4096)
+#
+# Launch on Ubuntu staging (NEVER use production secrets/DB here):
+#   docker compose -f deploy/docker-compose.staging.yml --env-file deploy/.env.staging up -d --build
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    mem_limit: 2560m
+    cpus: 1.5
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:?DB_NAME required}
+      MYSQL_USER: ${DB_USER:?DB_USER required}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD required}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=1536M
+      - --innodb-log-file-size=256M
+      - --innodb-flush-log-at-trx-commit=1
+      - --max-connections=200
+      - --thread-cache-size=32
+      - --slow-query-log=1
+      - --long-query-time=0.3
+      - --slow-query-log-file=/var/lib/mysql/slow.log
+    volumes:
+      - mysql_staging_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - staging_net
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+    command: >
+      sh -c 'redis-server --appendonly yes --maxmemory 384mb --maxmemory-policy allkeys-lru --tcp-keepalive 60 --requirepass "$$REDIS_PASSWORD"'
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD required}
+    volumes:
+      - redis_staging_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping | grep PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - staging_net
+
+  backend:
+    build:
+      context: ../backend
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.5
+    env_file:
+      - ../backend/.env.staging
+    environment:
+      DJANGO_DEBUG: "False"
+      DB_ENGINE: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_CONN_MAX_AGE: "60"
+      USE_REDIS: "True"
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      WEB_CONCURRENCY: "5"
+      GUNICORN_THREADS: "4"
+      GUNICORN_MAX_REQUESTS: "1000"
+      GUNICORN_TIMEOUT: "60"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             exec gunicorn config.wsgi:application -c gunicorn.conf.py"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/api/v1/health/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    networks:
+      - staging_net
+
+  celery_worker:
+    build:
+      context: ../backend
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 0.5
+    env_file:
+      - ../backend/.env.staging
+    environment:
+      DJANGO_DEBUG: "False"
+      DB_ENGINE: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      USE_REDIS: "True"
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: celery -A config worker -l info --concurrency=2 --max-tasks-per-child=500
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -t 5 | grep -q OK"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - staging_net
+
+  celery_beat:
+    build:
+      context: ../backend
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.25
+    env_file:
+      - ../backend/.env.staging
+    environment:
+      DJANGO_DEBUG: "False"
+      DB_ENGINE: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      USE_REDIS: "True"
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: celery -A config beat -l info
+    networks:
+      - staging_net
+
+  frontend:
+    build:
+      context: ../frontend
+      args:
+        NEXT_PUBLIC_API_BASE_URL: https://${STAGING_API_DOMAIN:?STAGING_API_DOMAIN required}/api/v1
+        NEXT_PUBLIC_ADMIN_API_BASE_URL: https://${STAGING_API_DOMAIN}/api/v1
+        NEXT_PUBLIC_USE_STATIC_DATA: "false"
+    restart: unless-stopped
+    mem_limit: 1024m
+    cpus: 1.0
+    environment:
+      NODE_OPTIONS: --max-old-space-size=768
+    env_file:
+      - ../frontend/.env.staging
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - staging_net
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/dealbay.staging.conf:/etc/nginx/nginx.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
+    depends_on:
+      frontend:
+        condition: service_started
+      backend:
+        condition: service_healthy
+    networks:
+      - staging_net
+
+volumes:
+  mysql_staging_data:
+  redis_staging_data:
+
+networks:
+  staging_net:
+    driver: bridge

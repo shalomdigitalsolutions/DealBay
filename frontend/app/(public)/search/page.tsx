@@ -7,13 +7,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatINR, formatSalaryLPA, resolveMediaUrl } from "@/lib/utilities";
-import type { B2BListing, BusinessProfile, Course, Job, MatrimonyProfile, Product, ServiceItem } from "@/types/dealbay";
+import type { B2BListing, BusinessProfile, ClassifiedAd, Course, Job, MatrimonyProfile, Product, ServiceItem } from "@/types/dealbay";
 
 interface SearchResponse {
   query: string;
   city: string;
   results: {
     shopping?: Product[];
+    classifieds?: ClassifiedAd[];
     b2b_businesses?: BusinessProfile[];
     b2b_listings?: B2BListing[];
     jobs?: Job[];
@@ -73,6 +74,7 @@ function SearchContent() {
         <div className="flex gap-2">
           <select value={inputMod} onChange={(e) => setInputMod(e.target.value)} className="dealbay-input">
             <option value="all">All Modules</option>
+            <option value="classifieds">Classifieds</option>
             <option value="shopping">Shopping</option>
             <option value="b2b">B2B</option>
             <option value="jobs">Jobs</option>
@@ -90,6 +92,22 @@ function SearchContent() {
 
       {!isLoading && (
         <div className="mt-8 space-y-10">
+          {r.classifieds && r.classifieds.length > 0 && (
+            <section>
+              <h2 className="text-lg font-bold text-[#07165B]">Classified Ads ({r.classifieds.length})</h2>
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {r.classifieds.map((ad) => (
+                  <Link key={ad.id} href={`/classifieds/${ad.slug || ad.id}`} className="dealbay-card-hover p-3">
+                    <img src={resolveMediaUrl(ad.primary_image)} alt={ad.title} className="aspect-[4/3] w-full rounded-xl object-cover" />
+                    <h3 className="mt-2 line-clamp-1 text-sm font-bold text-slate-900">{ad.title}</h3>
+                    <p className="text-sm font-extrabold text-[#16A34A]">{formatINR(ad.price)}</p>
+                    <p className="truncate text-[11px] text-slate-500">{ad.location}</p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
           {r.shopping && r.shopping.length > 0 && (
             <section>
               <h2 className="text-lg font-bold text-[#07165B]">Shopping Products ({r.shopping.length})</h2>
@@ -185,7 +203,8 @@ function SearchContent() {
             </section>
           )}
 
-          {!r.shopping?.length &&
+          {!r.classifieds?.length &&
+            !r.shopping?.length &&
             !r.b2b_listings?.length &&
             !r.jobs?.length &&
             !r.matrimony?.length &&

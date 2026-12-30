@@ -62,6 +62,11 @@ def _razorpay_client():
 
 def _resolve_payable_amount(user, module: str, target_type: str, target_id: int) -> Decimal:
     """Resolve authoritative amount from database records — never trust client-supplied amounts."""
+    if module == "classifieds" and target_type == "featured_ad":
+        from apps.classifieds.models import ClassifiedAd
+
+        get_object_or_404(ClassifiedAd, pk=target_id, owner=user)
+        return Decimal(str(getattr(settings, "CLASSIFIED_FEATURED_FEE_INR", "199.00")))
     if module == "shopping" and target_type == "order":
         from apps.shopping.models import Order
 
@@ -81,7 +86,13 @@ def _resolve_payable_amount(user, module: str, target_type: str, target_id: int)
 
 
 def _mark_target_paid(payment: Payment):
-    if payment.module == "shopping" and payment.target_type == "order":
+    if payment.module == "classifieds" and payment.target_type == "featured_ad":
+        from django.core.cache import cache
+        from apps.classifieds.models import ClassifiedAd
+
+        ClassifiedAd.objects.filter(pk=payment.target_id).update(is_featured=True)
+        cache.delete("dealbay:classifieds:active_count")
+    elif payment.module == "shopping" and payment.target_type == "order":
         from apps.shopping.models import Order
 
         Order.objects.filter(pk=payment.target_id).update(payment_status="paid", status="confirmed")
@@ -99,6 +110,24 @@ def _mark_target_paid(payment: Payment):
         from apps.services.models import ServiceBooking
 
         ServiceBooking.objects.filter(pk=payment.target_id).update(payment_status="paid")
+
+
+def _mark_target_refunded(payment: Payment):
+    """Sync underlying domain entity when a payment is refunded."""
+    if payment.module == "classifieds" and payment.target_type == "featured_ad":
+        from django.core.cache import cache
+        from apps.classifieds.models import ClassifiedAd
+
+        ClassifiedAd.objects.filter(pk=payment.target_id).update(is_featured=False)
+        cache.delete("dealbay:classifieds:active_count")
+    elif payment.module == "shopping" and payment.target_type == "order":
+        from apps.shopping.models import Order
+
+        Order.objects.filter(pk=payment.target_id).update(status="refunded", payment_status="refunded")
+    elif payment.module == "services" and payment.target_type == "booking":
+        from apps.services.models import ServiceBooking
+
+        ServiceBooking.objects.filter(pk=payment.target_id).update(status="cancelled", payment_status="refunded")
 
 
 class PaymentListView(generics.ListAPIView):
@@ -225,7 +254,7 @@ class VerifyPaymentView(APIView):
                 f"{razorpay_order_id}|{razorpay_payment_id}".encode("utf-8"),
                 hashlib.sha256,
             ).hexdigest()
-            if not simulate_sandbox and razorpay_signature != expected_sig:
+            if not simulate_sandbox and not hmac.compare_digest(expected_sig, razorpay_signature or ""):
                 payment.status = Payment.Status.FAILED
                 payment.failure_reason = "Invalid sandbox payment signature."
                 payment.save(update_fields=["status", "failure_reason", "updated_at"])
@@ -252,6 +281,7 @@ class VerifyPaymentView(APIView):
 class RazorpayWebhookView(APIView):
     permission_classes = [permissions.AllowAny]
 
+    @transaction.atomic
     def post(self, request):
         webhook_secret = settings.RAZORPAY_WEBHOOK_SECRET
         signature = request.headers.get("X-Razorpay-Signature", "")
@@ -262,7 +292,7 @@ class RazorpayWebhookView(APIView):
             request.body,
             hashlib.sha256,
         ).hexdigest()
-        if not hmac.compare_digest(expected, signature):
+        if not signature or not hmac.compare_digest(expected, signature):
             return Response({"detail": "Invalid webhook signature."}, status=status.HTTP_400_BAD_REQUEST)
 
         event = request.data.get("event")
@@ -271,16 +301,30 @@ class RazorpayWebhookView(APIView):
         rp_order_id = entity.get("order_id")
         rp_payment_id = entity.get("id", "")
         if rp_order_id:
-            payment = Payment.objects.filter(razorpay_order_id=rp_order_id).first()
+            payment = Payment.objects.select_for_update().filter(razorpay_order_id=rp_order_id).first()
             if payment and event == "payment.captured" and payment.status != Payment.Status.PAID:
                 payment.status = Payment.Status.PAID
                 payment.razorpay_payment_id = rp_payment_id
                 payment.save(update_fields=["status", "razorpay_payment_id", "updated_at"])
                 _mark_target_paid(payment)
-            elif payment and event == "payment.failed":
+            elif payment and event == "payment.failed" and payment.status != Payment.Status.PAID:
                 payment.status = Payment.Status.FAILED
                 payment.failure_reason = entity.get("error_description", "Payment failed")
                 payment.save(update_fields=["status", "failure_reason", "updated_at"])
+        if event == "refund.processed":
+            rf_entity = payload.get("refund", {}).get("entity", {})
+            rf_pay_id = rf_entity.get("payment_id")
+            if rf_pay_id:
+                payment = Payment.objects.select_for_update().filter(razorpay_payment_id=rf_pay_id).first()
+                if payment and payment.status != Payment.Status.REFUNDED:
+                    payment.status = Payment.Status.REFUNDED
+                    payment.save(update_fields=["status", "updated_at"])
+                    _mark_target_refunded(payment)
+                    Refund.objects.filter(payment=payment).exclude(status=Refund.Status.PROCESSED).update(
+                        status=Refund.Status.PROCESSED,
+                        razorpay_refund_id=rf_entity.get("id", ""),
+                        processed_at=timezone.now(),
+                    )
         return Response({"status": "ok"})
 
 
@@ -315,18 +359,24 @@ class RefundRequestView(generics.ListCreateAPIView):
 class ProcessRefundView(APIView):
     permission_classes = [IsAdminOrModerator]
 
+    @transaction.atomic
     def post(self, request, pk):
-        refund = get_object_or_404(Refund, pk=pk)
+        refund = get_object_or_404(Refund.objects.select_for_update().select_related("payment"), pk=pk)
+        if refund.status in (Refund.Status.PROCESSED, Refund.Status.REJECTED):
+            raise ValidationError(f"Refund has already been {refund.status}.")
         action_choice = request.data.get("action")
         if action_choice not in ("approve", "reject"):
             raise ValidationError("action must be 'approve' or 'reject'.")
         if action_choice == "approve":
+            if refund.payment.status == Payment.Status.REFUNDED:
+                raise ValidationError("Associated payment has already been refunded.")
             refund.status = Refund.Status.PROCESSED
             refund.processed_by = request.user
             refund.processed_at = timezone.now()
             refund.razorpay_refund_id = f"rfnd_test_{uuid.uuid4().hex[:12]}"
             refund.payment.status = Payment.Status.REFUNDED
             refund.payment.save(update_fields=["status", "updated_at"])
+            _mark_target_refunded(refund.payment)
         else:
             refund.status = Refund.Status.REJECTED
             refund.processed_by = request.user

@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.db import connection
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
@@ -55,11 +56,15 @@ class ReportSerializer(serializers.ModelSerializer):
 
 
 class HealthCheckView(APIView):
-    """Health check endpoint for Railway and uptime monitors; verifies DB connectivity."""
+    """Health & readiness endpoint for load balancers/uptime monitors; verifies DB and cache."""
 
     permission_classes = [permissions.AllowAny]
+    throttle_classes = []
 
     def get(self, request):
+        from django.conf import settings
+        from django.utils import timezone
+
         try:
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 1")
@@ -67,10 +72,36 @@ class HealthCheckView(APIView):
             db_status = "connected"
         except Exception:
             return Response(
-                {"status": "error", "service": "DealBay API", "database": "unreachable"},
+                {
+                    "status": "error",
+                    "service": "DealBay API",
+                    "database": "unreachable",
+                    "timestamp": timezone.now().isoformat(),
+                },
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        return Response({"status": "ok", "service": "DealBay API", "version": "1.0.0", "database": db_status})
+
+        if getattr(settings, "USE_REDIS", False):
+            try:
+                probe_key = "dealbay:health:ping"
+                cache.set(probe_key, "1", timeout=10)
+                cache_status = "connected" if cache.get(probe_key) == "1" else "degraded"
+            except Exception:
+                cache_status = "degraded"
+        else:
+            cache_status = "locmem"
+
+        overall = "ok" if cache_status in ("connected", "locmem") else "degraded"
+        return Response(
+            {
+                "status": overall,
+                "service": "DealBay API",
+                "version": "1.0.0",
+                "database": db_status,
+                "cache": cache_status,
+                "timestamp": timezone.now().isoformat(),
+            }
+        )
 
 
 class FileUploadView(APIView):
@@ -151,6 +182,8 @@ class GlobalSearchView(APIView):
 
         from apps.b2b.models import B2BListing, BusinessProfile
         from apps.b2b.serializers import B2BListingSerializer, BusinessProfileSerializer
+        from apps.classifieds.models import ClassifiedAd
+        from apps.classifieds.serializers import ClassifiedAdSerializer
         from apps.education.models import Course
         from apps.education.serializers import CourseSerializer
         from apps.jobs.models import Job
@@ -171,6 +204,20 @@ class GlobalSearchView(APIView):
             if city:
                 qs = qs.filter(city__icontains=city)
             results["shopping"] = ProductSerializer(qs[:8], many=True, context={"request": request}).data
+
+        if module_filter in ("all", "classifieds"):
+            c_qs = ClassifiedAd.objects.select_related("category", "owner").filter(status=ClassifiedAd.Status.ACTIVE)
+            if q:
+                c_qs = c_qs.filter(
+                    Q(title__icontains=q) | Q(description__icontains=q) | Q(category__name__icontains=q)
+                )
+            if city:
+                c_qs = c_qs.filter(Q(city__icontains=city) | Q(location__icontains=city))
+            results["classifieds"] = ClassifiedAdSerializer(
+                c_qs[:8],
+                many=True,
+                context={"mask_phone": not request.user.is_authenticated},
+            ).data
 
         if module_filter in ("all", "b2b"):
             b_qs = BusinessProfile.objects.filter(status__in=PUBLIC_LISTING_STATUSES)
@@ -221,10 +268,17 @@ class HomepageAggregateView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
+        cache_key = "dealbay:homepage:aggregate"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached)
+
         from apps.advertisements.models import Advertisement
         from apps.advertisements.views import AdvertisementSerializer
         from apps.b2b.models import BusinessProfile
         from apps.b2b.serializers import BusinessProfileSerializer
+        from apps.classifieds.models import ClassifiedAd
+        from apps.classifieds.serializers import ClassifiedAdSerializer
         from apps.education.models import Course
         from apps.education.serializers import CourseSerializer
         from apps.jobs.models import Job
@@ -237,6 +291,9 @@ class HomepageAggregateView(APIView):
         from apps.shopping.serializers import ProductCategorySerializer, ProductSerializer
 
         products = Product.objects.filter(status__in=PUBLIC_LISTING_STATUSES, is_deleted=False)[:8]
+        classifieds = ClassifiedAd.objects.select_related("category", "owner").filter(
+            status=ClassifiedAd.Status.ACTIVE
+        )[:8]
         categories = ProductCategory.objects.filter(is_active=True)[:8]
         businesses = BusinessProfile.objects.filter(status__in=PUBLIC_LISTING_STATUSES)[:6]
         jobs = Job.objects.filter(status__in=PUBLIC_LISTING_STATUSES, is_active=True)[:6]
@@ -245,15 +302,16 @@ class HomepageAggregateView(APIView):
         courses = Course.objects.filter(status__in=PUBLIC_LISTING_STATUSES)[:6]
         ads = Advertisement.objects.filter(status__in=PUBLIC_LISTING_STATUSES)[:6]
 
-        return Response(
-            {
-                "popular_categories": ProductCategorySerializer(categories, many=True).data,
-                "trending_products": ProductSerializer(products, many=True, context={"request": request}).data,
-                "featured_businesses": BusinessProfileSerializer(businesses, many=True).data,
-                "latest_jobs": JobSerializer(jobs, many=True).data,
-                "featured_matrimony": MatrimonyPublicSerializer(matrimony, many=True, context={"request": request}).data,
-                "popular_services": ServiceSerializer(services, many=True).data,
-                "trending_courses": CourseSerializer(courses, many=True).data,
-                "advertisements": AdvertisementSerializer(ads, many=True).data,
-            }
-        )
+        payload = {
+            "popular_categories": ProductCategorySerializer(categories, many=True).data,
+            "trending_products": ProductSerializer(products, many=True, context={"request": request}).data,
+            "latest_classifieds": ClassifiedAdSerializer(classifieds, many=True, context={"mask_phone": True}).data,
+            "featured_businesses": BusinessProfileSerializer(businesses, many=True).data,
+            "latest_jobs": JobSerializer(jobs, many=True).data,
+            "featured_matrimony": MatrimonyPublicSerializer(matrimony, many=True, context={"request": request}).data,
+            "popular_services": ServiceSerializer(services, many=True).data,
+            "trending_courses": CourseSerializer(courses, many=True).data,
+            "advertisements": AdvertisementSerializer(ads, many=True).data,
+        }
+        cache.set(cache_key, payload, timeout=60)
+        return Response(payload)

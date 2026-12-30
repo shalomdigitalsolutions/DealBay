@@ -18,7 +18,13 @@ export function formatSalaryLPA(minInr: number, maxInr: number): string {
 
 export function resolveMediaUrl(url: string | null | undefined, fallback = "/images/placeholders/shopping.png"): string {
   if (!url) return fallback;
-  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("/images/")) {
+  if (
+    url.startsWith("http://") ||
+    url.startsWith("https://") ||
+    url.startsWith("/images/") ||
+    url.startsWith("data:") ||
+    url.startsWith("blob:")
+  ) {
     return url;
   }
   const base = process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "http://127.0.0.1:8000";

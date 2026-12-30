@@ -1,5 +1,10 @@
-import type { UserSummary } from "@/types/dealbay";
+import type { ClassifiedAd, ClassifiedCondition, UserSummary } from "@/types/dealbay";
 import { DEMO_B2B_CATEGORIES, DEMO_B2B_LISTINGS, DEMO_B2B_SUPPLIERS } from "./b2b";
+import {
+  CLASSIFIED_CATEGORIES,
+  DEMO_CLASSIFIED_ADS,
+  filterClassifiedAds,
+} from "./classifieds";
 import {
   DEMO_COURSE_CATEGORIES,
   DEMO_COURSE_DETAILS,
@@ -66,6 +71,8 @@ interface DemoStoreState {
   b2bEnquiries: { id: number; business_id: number; message: string; quantity: number; status: string; created_at: string }[];
   notifications: { id: number; title: string; message: string; is_read: boolean; created_at: string }[];
   messages: { id: number; participant: string; subject: string; last_message: string; updated_at: string }[];
+  classifiedAds: ClassifiedAd[];
+  savedClassifiedIds: number[];
   nextId: number;
 }
 
@@ -223,6 +230,8 @@ function createInitialStore(): DemoStoreState {
         updated_at: "2026-12-14T16:10:00Z",
       },
     ],
+    classifiedAds: DEMO_CLASSIFIED_ADS,
+    savedClassifiedIds: [1001, 1005],
     nextId: 9100,
   };
 }
@@ -238,7 +247,17 @@ function loadStore(): DemoStoreState {
       return memoryStore;
     }
     const parsed = JSON.parse(raw) as DemoStoreState;
-    return { ...createInitialStore(), ...parsed };
+    const defaults = createInitialStore();
+    return {
+      ...defaults,
+      ...parsed,
+      classifiedAds: Array.isArray(parsed.classifiedAds) && parsed.classifiedAds.length > 0
+        ? parsed.classifiedAds
+        : defaults.classifiedAds,
+      savedClassifiedIds: Array.isArray(parsed.savedClassifiedIds)
+        ? parsed.savedClassifiedIds
+        : defaults.savedClassifiedIds,
+    };
   } catch {
     return memoryStore;
   }
@@ -358,6 +377,14 @@ export async function handleStaticApiRequest<T>(
         shopping: include("shopping")
           ? DEMO_SHOPPING_PRODUCTS_30.filter(
               (p) => (matchText(p.title) || matchText(p.category_name) || matchText(p.brand)) && matchCity(p.city)
+            )
+          : [],
+        classifieds: include("classifieds")
+          ? store.classifiedAds.filter(
+              (a) =>
+                a.status !== "sold" &&
+                (matchText(a.title) || matchText(a.description) || matchText(a.category_name) || matchText(a.location)) &&
+                (matchCity(a.city) || matchCity(a.location))
             )
           : [],
         b2b_listings: include("b2b")
@@ -1022,6 +1049,121 @@ export async function handleStaticApiRequest<T>(
     if (!store.completedLessonIds.includes(lid)) store.completedLessonIds.push(lid);
     saveStore(store);
     return { detail: "Demo lesson marked complete." } as T;
+  }
+
+  // ---------------- CLASSIFIEDS MODULE ----------------
+  if (cleanPath === "/classifieds/categories/") {
+    return CLASSIFIED_CATEGORIES as T;
+  }
+  if (cleanPath === "/classifieds/ads/") {
+    if (upperMethod === "POST") {
+      const catId = Number(body.category || 12);
+      const cat = CLASSIFIED_CATEGORIES.find((c) => c.id === catId || c.slug === String(body.category)) || CLASSIFIED_CATEGORIES[CLASSIFIED_CATEGORIES.length - 1];
+      const rawImages = Array.isArray(body.images)
+        ? body.images.map((x) => String(x)).filter(Boolean)
+        : [];
+      const fallbackImg = "/images/placeholders/shopping.png";
+      const images = rawImages.length > 0 ? rawImages : [fallbackImg];
+      const id = ++store.nextId;
+      const title = String(body.title || "Untitled Classified Ad").trim();
+      const slugBase = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "ad";
+      const locationStr = String(body.location || body.city || "Hyderabad").trim();
+      const cityStr = String(body.city || locationStr.split(",").pop()?.trim() || "Hyderabad").trim();
+      const newAd: ClassifiedAd = {
+        id,
+        slug: `${slugBase}-${id}`,
+        title,
+        description: String(body.description || "").trim(),
+        price: String(body.price ?? "0"),
+        is_negotiable: Boolean(body.is_negotiable),
+        category: cat.id,
+        category_name: cat.name,
+        category_slug: cat.slug,
+        condition: (String(body.condition || "good") as ClassifiedCondition),
+        location: locationStr,
+        city: cityStr,
+        state: String(body.state || "India"),
+        seller_name: String(body.seller_name || store.user?.full_name || "DealBay Seller").trim(),
+        seller_phone: String(body.seller_phone || body.contact_number || store.user?.mobile || "9000000000").replace(/\D/g, "").slice(-10),
+        seller_verified: Boolean(store.user?.is_verified),
+        seller_member_since: String(new Date().getFullYear()),
+        seller_type: "Individual",
+        images,
+        primary_image: images[0],
+        is_featured: false,
+        views_count: 1,
+        created_at: new Date().toISOString(),
+        status: "active",
+        owner_id: store.user?.id ?? null,
+      };
+      store.classifiedAds = [newAd, ...store.classifiedAds];
+      saveStore(store);
+      return newAd as T;
+    }
+    const filtered = filterClassifiedAds(store.classifiedAds, {
+      search: params.get("search") || "",
+      category: params.get("category") || "",
+      location: params.get("location") || params.get("city") || "",
+      condition: params.get("condition") || "",
+      minPrice: Number(params.get("min_price") || 0),
+      maxPrice: Number(params.get("max_price") || 0),
+      sort: params.get("sort") || "newest",
+    });
+    return { results: filtered, count: filtered.length } as T;
+  }
+  const classifiedContactMatch = cleanPath.match(/^\/classifieds\/ads\/([^/]+)\/contact\/$/);
+  if (classifiedContactMatch && upperMethod === "POST") {
+    const key = classifiedContactMatch[1];
+    const ad = store.classifiedAds.find((a) => String(a.id) === key || a.slug === key);
+    if (ad) {
+      store.messages.unshift({
+        id: ++store.nextId,
+        participant: ad.seller_name,
+        subject: `Enquiry: ${ad.title}`,
+        last_message: String(body.message || "Hi, I am interested in your classified listing."),
+        updated_at: new Date().toISOString(),
+      });
+      saveStore(store);
+    }
+    return {
+      detail: "Message sent to seller successfully!",
+      seller_phone: ad?.seller_phone || "",
+    } as T;
+  }
+  const classifiedDetailMatch = cleanPath.match(/^\/classifieds\/ads\/([^/]+)\/$/);
+  if (classifiedDetailMatch) {
+    const key = classifiedDetailMatch[1];
+    const ad = store.classifiedAds.find((a) => String(a.id) === key || a.slug === key);
+    if (!ad) {
+      throw new Error("Classified listing not found.");
+    }
+    if (upperMethod === "DELETE") {
+      store.classifiedAds = store.classifiedAds.filter((a) => a.id !== ad.id);
+      saveStore(store);
+      return { detail: "Ad deleted." } as T;
+    }
+    const related = store.classifiedAds
+      .filter((a) => a.id !== ad.id && a.category_slug === ad.category_slug)
+      .slice(0, 4);
+    return { ...ad, related_ads: related } as T;
+  }
+  if (cleanPath === "/classifieds/saved/") {
+    if (upperMethod === "POST") {
+      const adId = Number(body.ad_id);
+      let saved = false;
+      if (adId) {
+        if (store.savedClassifiedIds.includes(adId)) {
+          store.savedClassifiedIds = store.savedClassifiedIds.filter((id) => id !== adId);
+          saved = false;
+        } else {
+          store.savedClassifiedIds.push(adId);
+          saved = true;
+        }
+        saveStore(store);
+      }
+      return { saved, saved_ids: store.savedClassifiedIds } as T;
+    }
+    return { saved_ids: store.savedClassifiedIds } as T;
   }
 
   // Fallback empty list/object for secondary admin/dashboard paths in demo mode

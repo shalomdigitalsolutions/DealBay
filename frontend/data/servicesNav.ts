@@ -1,4 +1,5 @@
 export type ServiceCardTheme =
+  | "classifieds"
   | "shopping"
   | "b2b"
   | "jobs"
@@ -17,10 +18,10 @@ export interface ServiceCardData {
 
 export const DEALBAY_SERVICES: ServiceCardData[] = [
   {
-    id: "shopping",
-    title: "Shopping Marketplace",
-    subtitle: "Buy & Sell | New & Used",
-    href: "/shopping",
+    id: "classifieds",
+    title: "Classifieds Marketplace",
+    subtitle: "Buy & Sell Used | Post Free Ads",
+    href: "/classifieds",
     cardBg: "bg-gradient-to-b from-[#EFF9FF] to-[#D6F0FF] border-[#C2E6FF]",
     iconBg: "bg-gradient-to-b from-[#23A6FF] to-[#0055D4]",
   },
