@@ -1,0 +1,2156 @@
+// ==========================================================================
+// DealBay India — Complete Prisma Schema (MySQL / MariaDB)
+// Auto-generated (read-only) from ALL 81 DealBay Django models + 2 SimpleJWT
+// blacklist tables + explicit M2M join tables + Hostinger cron/job tables.
+// Supports Hostinger normal Web/Cloud MySQL/MariaDB (utf8mb4, NO Redis/Celery).
+// ==========================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                               BigInt @id @default(autoincrement())
+  password                         String @db.VarChar(128)
+  last_login                       DateTime?
+  is_superuser                     Boolean @default(false)
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  email                            String @db.VarChar(254) @unique
+  mobile                           String @db.VarChar(15) @unique
+  full_name                        String @db.VarChar(150)
+  is_active                        Boolean @default(true)
+  is_staff                         Boolean @default(false)
+  email_verified                   Boolean @default(false)
+  mobile_verified                  Boolean @default(false)
+  is_verified                      Boolean @default(false)
+  is_suspended                     Boolean @default(false)
+  suspension_reason                String @db.LongText
+  is_deleted                       Boolean @default(false)
+  deleted_at                       DateTime?
+  accepted_terms_at                DateTime?
+
+  user_roles                       UserRole[] @relation("UserRole_user_to_User")
+  approved_user_roles              UserRole[] @relation("UserRole_approved_by_to_User")
+  profile                          UserProfile? @relation("UserProfile_user_to_User")
+  addresses                        UserAddress[] @relation("UserAddress_user_to_User")
+  documents                        UserDocument[] @relation("UserDocument_user_to_User")
+  reviewed_documents               UserDocument[] @relation("UserDocument_reviewed_by_to_User")
+  sessions                         UserSession[] @relation("UserSession_user_to_User")
+  verifications                    UserVerification[] @relation("UserVerification_user_to_User")
+  admin_profile                    AdminProfile? @relation("AdminProfile_user_to_User")
+  created_admins                   AdminProfile[] @relation("AdminProfile_created_by_to_User")
+  assigned_admin_modules           AdminModuleAssignment[] @relation("AdminModuleAssignment_assigned_by_to_User")
+  admin_activity_logs              AdminActivityLog[] @relation("AdminActivityLog_admin_user_to_User")
+  updated_settings                 PlatformSetting[] @relation("PlatformSetting_updated_by_to_User")
+  advertisements                   Advertisement[] @relation("Advertisement_created_by_to_User")
+  business_profile                 BusinessProfile? @relation("BusinessProfile_user_to_User")
+  quotation_requests               QuotationRequest[] @relation("QuotationRequest_buyer_to_User")
+  b2b_enquiries                    B2BEnquiry[] @relation("B2BEnquiry_buyer_to_User")
+  classified_ads                   ClassifiedAd[] @relation("ClassifiedAd_owner_to_User")
+  saved_classifieds                SavedClassifiedAd[] @relation("SavedClassifiedAd_user_to_User")
+  support_tickets                  SupportTicket[] @relation("SupportTicket_user_to_User")
+  assigned_tickets                 SupportTicket[] @relation("SupportTicket_assigned_to_to_User")
+  reviews                          Review[] @relation("Review_user_to_User")
+  filed_reports                    Report[] @relation("Report_reporter_to_User")
+  resolved_reports                 Report[] @relation("Report_resolved_by_to_User")
+  instructor_profile               InstructorProfile? @relation("InstructorProfile_user_to_User")
+  enrollments                      Enrollment[] @relation("Enrollment_student_to_User")
+  course_reviews                   CourseReview[] @relation("CourseReview_user_to_User")
+  job_seeker_profile               JobSeekerProfile? @relation("JobSeekerProfile_user_to_User")
+  employer_profile                 EmployerProfile? @relation("EmployerProfile_user_to_User")
+  job_applications                 JobApplication[] @relation("JobApplication_applicant_to_User")
+  saved_jobs                       SavedJob[] @relation("SavedJob_user_to_User")
+  matrimony_profile                MatrimonyProfile? @relation("MatrimonyProfile_user_to_User")
+  matrimony_blocks_made            ProfileBlock[] @relation("ProfileBlock_blocker_to_User")
+  matrimony_blocks_received        ProfileBlock[] @relation("ProfileBlock_blocked_user_to_User")
+  matrimony_reports                ProfileReport[] @relation("ProfileReport_reporter_to_User")
+  conversation_memberships         ConversationMember[] @relation("ConversationMember_user_to_User")
+  sent_messages                    Message[] @relation("Message_sender_to_User")
+  listing_submissions              ListingSubmission[] @relation("ListingSubmission_user_to_User")
+  reviewed_submissions             ListingSubmission[] @relation("ListingSubmission_reviewed_by_to_User")
+  approval_actions                 ApprovalHistory[] @relation("ApprovalHistory_actor_to_User")
+  moderation_actions               ModerationAction[] @relation("ModerationAction_admin_user_to_User")
+  audit_logs                       AuditLog[] @relation("AuditLog_actor_to_User")
+  notifications                    Notification[] @relation("Notification_user_to_User")
+  payments                         Payment[] @relation("Payment_user_to_User")
+  requested_refunds                Refund[] @relation("Refund_requested_by_to_User")
+  processed_refunds                Refund[] @relation("Refund_processed_by_to_User")
+  service_provider_profile         ServiceProvider? @relation("ServiceProvider_user_to_User")
+  service_bookings                 ServiceBooking[] @relation("ServiceBooking_customer_to_User")
+  service_reviews                  ServiceReview[] @relation("ServiceReview_user_to_User")
+  seller_profile                   SellerProfile? @relation("SellerProfile_user_to_User")
+  cart                             Cart? @relation("Cart_user_to_User")
+  saved_for_later_items            SavedForLater[] @relation("SavedForLater_user_to_User")
+  wishlist_items                   Wishlist[] @relation("Wishlist_user_to_User")
+  orders                           Order[] @relation("Order_user_to_User")
+  product_reviews                  ProductReview[] @relation("ProductReview_user_to_User")
+  token_blacklist_outstandingtoken_user_rel JwtOutstandingToken[] @relation("JwtOutstandingToken_user_to_User")
+
+  @@index([created_at])
+  @@index([is_active])
+  @@index([is_verified])
+  @@index([is_suspended])
+  @@index([is_deleted])
+
+  @@map("users")
+}
+
+model Role {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  code                             String @db.VarChar(40) @unique
+  name                             String @db.VarChar(80)
+  description                      String @db.LongText
+  requires_verification            Boolean @default(false)
+
+  user_roles                       UserRole[] @relation("UserRole_role_to_Role")
+
+  @@index([created_at])
+
+  @@map("roles")
+}
+
+model UserRole {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt
+  role_id                          BigInt
+  status                           String @db.VarChar(20) @default("pending")
+  notes                            String @db.LongText
+  approved_by_id                   BigInt?
+  approved_at                      DateTime?
+
+  user                             User @relation("UserRole_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+  role                             Role @relation("UserRole_role_to_Role", fields: [role_id], references: [id], onDelete: Cascade)
+  approved_by                      User? @relation("UserRole_approved_by_to_User", fields: [approved_by_id], references: [id], onDelete: SetNull)
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([role_id])
+  @@index([status])
+  @@index([approved_by_id])
+  @@unique([user_id, role_id])
+
+  @@map("user_roles")
+}
+
+model UserProfile {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt @unique
+  avatar_url                       String @db.VarChar(500)
+  bio                              String @db.LongText
+  gender                           String @db.VarChar(20)
+  date_of_birth                    DateTime? @db.Date
+  city                             String @db.VarChar(80)
+  state                            String @db.VarChar(80)
+  pincode                          String @db.VarChar(10)
+  preferred_language               String @db.VarChar(30) @default("English")
+
+  user                             User @relation("UserProfile_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([city])
+
+  @@map("user_profiles")
+}
+
+model UserAddress {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt
+  label                            String @db.VarChar(40) @default("Home")
+  full_name                        String @db.VarChar(150)
+  phone                            String @db.VarChar(15)
+  address_line1                    String @db.VarChar(255)
+  address_line2                    String @db.VarChar(255)
+  landmark                         String @db.VarChar(150)
+  city                             String @db.VarChar(80)
+  state                            String @db.VarChar(80)
+  pincode                          String @db.VarChar(10)
+  is_default                       Boolean @default(false)
+
+  user                             User @relation("UserAddress_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([user_id])
+
+  @@map("user_addresses")
+}
+
+model UserDocument {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt
+  document_type                    String @db.VarChar(60)
+  document_number_masked           String @db.VarChar(40)
+  file_url                         String @db.VarChar(500)
+  status                           String @db.VarChar(20) @default("pending")
+  reviewed_by_id                   BigInt?
+  review_notes                     String @db.LongText
+
+  user                             User @relation("UserDocument_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+  reviewed_by                      User? @relation("UserDocument_reviewed_by_to_User", fields: [reviewed_by_id], references: [id], onDelete: SetNull)
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([status])
+  @@index([reviewed_by_id])
+
+  @@map("user_documents")
+}
+
+model UserSession {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt
+  refresh_jti                      String @db.VarChar(120)
+  device_info                      String @db.VarChar(255)
+  ip_address                       String? @db.VarChar(39)
+  last_active_at                   DateTime
+  is_active                        Boolean @default(true)
+
+  user                             User @relation("UserSession_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([refresh_jti])
+  @@index([is_active])
+
+  @@map("user_sessions")
+}
+
+model UserVerification {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt
+  verification_type                String @db.VarChar(20)
+  target                           String @db.VarChar(150)
+  otp_hash                         String @db.VarChar(128)
+  expires_at                       DateTime
+  verified_at                      DateTime?
+  attempts                         Int @default(0)
+
+  user                             User @relation("UserVerification_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([verification_type])
+
+  @@map("user_verifications")
+}
+
+model PlatformModule {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  code                             String @db.VarChar(40) @unique
+  name                             String @db.VarChar(120)
+  description                      String @db.LongText
+  admin_route                      String @db.VarChar(120)
+  role_code                        String @db.VarChar(50) @unique
+  is_active                        Boolean @default(true)
+  commission_rate                  Decimal @db.Decimal(5, 2)
+  sort_order                       Int @default(0)
+
+  admin_assignments                AdminModuleAssignment[] @relation("AdminModuleAssignment_module_to_PlatformModule")
+
+  @@index([created_at])
+  @@index([is_active])
+
+  @@map("modules")
+}
+
+model AdminPermission {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  code                             String @db.VarChar(50) @unique
+  name                             String @db.VarChar(100)
+  description                      String @db.VarChar(255)
+
+  admin_module_assignments_permissions_links AdminModuleAssignmentsPermissions[] @relation("AdminModuleAssignmentsPermissions_to")
+
+  @@index([created_at])
+
+  @@map("permissions")
+}
+
+model AdminProfile {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt @unique
+  admin_code                       String @db.VarChar(32) @unique
+  title                            String @db.VarChar(120) @default("Module Administrator")
+  department                       String @db.VarChar(100)
+  is_super_admin                   Boolean @default(false)
+  is_active                        Boolean @default(true)
+  last_login_at                    DateTime?
+  created_by_id                    BigInt?
+
+  user                             User @relation("AdminProfile_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+  created_by                       User? @relation("AdminProfile_created_by_to_User", fields: [created_by_id], references: [id], onDelete: SetNull)
+
+  assignments                      AdminModuleAssignment[] @relation("AdminModuleAssignment_admin_profile_to_AdminProfile")
+
+  @@index([created_at])
+  @@index([is_super_admin])
+  @@index([is_active])
+  @@index([created_by_id])
+
+  @@map("admins")
+}
+
+model AdminModuleAssignment {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  admin_profile_id                 BigInt
+  module_id                        BigInt
+  is_active                        Boolean @default(true)
+  assigned_by_id                   BigInt?
+
+  admin_profile                    AdminProfile @relation("AdminModuleAssignment_admin_profile_to_AdminProfile", fields: [admin_profile_id], references: [id], onDelete: Cascade)
+  module                           PlatformModule @relation("AdminModuleAssignment_module_to_PlatformModule", fields: [module_id], references: [id], onDelete: Cascade)
+  assigned_by                      User? @relation("AdminModuleAssignment_assigned_by_to_User", fields: [assigned_by_id], references: [id], onDelete: SetNull)
+
+  admin_module_assignments_permissions_links AdminModuleAssignmentsPermissions[] @relation("AdminModuleAssignmentsPermissions_from")
+
+  @@index([created_at])
+  @@index([admin_profile_id])
+  @@index([module_id])
+  @@index([is_active])
+  @@index([assigned_by_id])
+  @@unique([admin_profile_id, module_id])
+
+  @@map("admin_module_assignments")
+}
+
+model AdminActivityLog {
+  id                               BigInt @id @default(autoincrement())
+  admin_user_id                    BigInt?
+  module_code                      String @db.VarChar(40) @default("global")
+  action                           String @db.VarChar(80)
+  target_type                      String @db.VarChar(60)
+  target_id                        BigInt?
+  description                      String @db.LongText
+  ip_address                       String? @db.VarChar(39)
+  metadata                         Json
+  created_at                       DateTime @default(now())
+
+  admin_user                       User? @relation("AdminActivityLog_admin_user_to_User", fields: [admin_user_id], references: [id], onDelete: SetNull)
+
+  @@index([admin_user_id])
+  @@index([module_code])
+  @@index([action])
+  @@index([target_type])
+  @@index([created_at])
+  @@index([module_code, created_at(sort: Desc)], map: "admin_activ_module__41dfb7_idx")
+  @@index([action, created_at(sort: Desc)], map: "admin_activ_action_63b716_idx")
+
+  @@map("admin_activity_logs")
+}
+
+model SubscriptionPlan {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  name                             String @db.VarChar(120)
+  code                             String @db.VarChar(60) @unique
+  module                           String @db.VarChar(40) @default("global")
+  billing_cycle                    String @db.VarChar(30) @default("monthly")
+  price_inr                        Decimal @db.Decimal(10, 2)
+  features                         Json
+  max_listings                     Int @default(10)
+  is_active                        Boolean @default(true)
+
+  @@index([created_at])
+  @@index([module])
+  @@index([is_active])
+
+  @@map("subscriptions")
+}
+
+model PlatformSetting {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  key                              String @db.VarChar(80) @unique
+  category                         String @db.VarChar(40) @default("general")
+  value                            Json
+  description                      String @db.VarChar(255)
+  updated_by_id                    BigInt?
+
+  updated_by                       User? @relation("PlatformSetting_updated_by_to_User", fields: [updated_by_id], references: [id], onDelete: SetNull)
+
+  @@index([created_at])
+  @@index([category])
+  @@index([updated_by_id])
+
+  @@map("platform_settings")
+}
+
+model Advertisement {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  title                            String @db.VarChar(160)
+  subtitle                         String @db.VarChar(255)
+  badge_text                       String @db.VarChar(50)
+  cta_label                        String @db.VarChar(50) @default("Explore Now")
+  image_url                        String @db.VarChar(500)
+  target_url                       String @db.VarChar(300)
+  placement                        String @db.VarChar(30) @default("homepage_banner")
+  module                           String @db.VarChar(40) @default("all")
+  status                           String @db.VarChar(30) @default("pending_review")
+  starts_at                        DateTime?
+  ends_at                          DateTime?
+  created_by_id                    BigInt
+
+  created_by                       User @relation("Advertisement_created_by_to_User", fields: [created_by_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([placement])
+  @@index([module])
+  @@index([status])
+  @@index([created_by_id])
+
+  @@map("advertisements")
+}
+
+model B2BCategory {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  name                             String @db.VarChar(120)
+  slug                             String @db.VarChar(140) @unique
+  icon                             String @db.VarChar(50)
+  image_url                        String @db.VarChar(500)
+  is_active                        Boolean @default(true)
+
+  listings                         B2BListing[] @relation("B2BListing_category_to_B2BCategory")
+
+  @@index([created_at])
+
+  @@map("b2b_categories")
+}
+
+model BusinessProfile {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt @unique
+  company_name                     String @db.VarChar(180)
+  slug                             String @db.VarChar(200) @unique
+  business_type                    String @db.VarChar(30) @default("wholesaler")
+  industry                         String @db.VarChar(120)
+  gst_number                       String @db.VarChar(30)
+  established_year                 Int?
+  logo_url                         String @db.VarChar(500)
+  document_url                     String @db.VarChar(500)
+  description                      String @db.LongText
+  city                             String @db.VarChar(80)
+  state                            String @db.VarChar(80)
+  pincode                          String @db.VarChar(10)
+  website_url                      String @db.VarChar(300)
+  status                           String @db.VarChar(30) @default("pending_review")
+  is_verified                      Boolean @default(false)
+  rejection_reason                 String @db.LongText
+
+  user                             User @relation("BusinessProfile_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  listings                         B2BListing[] @relation("B2BListing_business_to_BusinessProfile")
+  sent_quotations                  Quotation[] @relation("Quotation_supplier_to_BusinessProfile")
+  enquiries                        B2BEnquiry[] @relation("B2BEnquiry_business_to_BusinessProfile")
+
+  @@index([created_at])
+  @@index([company_name])
+  @@index([industry])
+  @@index([city])
+  @@index([status])
+  @@index([is_verified])
+
+  @@map("business_profiles")
+}
+
+model B2BListing {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  is_deleted                       Boolean @default(false)
+  deleted_at                       DateTime?
+  business_id                      BigInt
+  category_id                      BigInt
+  title                            String @db.VarChar(220)
+  slug                             String @db.VarChar(240) @unique
+  description                      String @db.LongText
+  min_order_quantity               Int @default(10)
+  unit_label                       String @db.VarChar(40) @default("Units")
+  price_min                        Decimal @db.Decimal(12, 2)
+  price_max                        Decimal @db.Decimal(12, 2)
+  lead_time_days                   Int @default(7)
+  city                             String @db.VarChar(80)
+  state                            String @db.VarChar(80)
+  status                           String @db.VarChar(30) @default("draft")
+  rejection_reason                 String @db.LongText
+  published_at                     DateTime?
+
+  business                         BusinessProfile @relation("B2BListing_business_to_BusinessProfile", fields: [business_id], references: [id], onDelete: Cascade)
+  category                         B2BCategory @relation("B2BListing_category_to_B2BCategory", fields: [category_id], references: [id], onDelete: Restrict)
+
+  images                           B2BListingImage[] @relation("B2BListingImage_listing_to_B2BListing")
+  quotation_requests               QuotationRequest[] @relation("QuotationRequest_listing_to_B2BListing")
+  enquiries                        B2BEnquiry[] @relation("B2BEnquiry_listing_to_B2BListing")
+
+  @@index([created_at])
+  @@index([is_deleted])
+  @@index([business_id])
+  @@index([category_id])
+  @@index([title])
+  @@index([min_order_quantity])
+  @@index([city])
+  @@index([status])
+
+  @@map("b2b_listings")
+}
+
+model B2BListingImage {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  listing_id                       BigInt
+  image_url                        String @db.VarChar(500)
+  is_primary                       Boolean @default(false)
+
+  listing                          B2BListing @relation("B2BListingImage_listing_to_B2BListing", fields: [listing_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([listing_id])
+
+  @@map("b2b_listing_images")
+}
+
+model QuotationRequest {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  buyer_id                         BigInt
+  listing_id                       BigInt
+  quantity                         Int
+  target_price                     Decimal? @db.Decimal(12, 2)
+  delivery_city                    String @db.VarChar(80)
+  requirements                     String @db.LongText
+  status                           String @db.VarChar(20) @default("open")
+
+  buyer                            User @relation("QuotationRequest_buyer_to_User", fields: [buyer_id], references: [id], onDelete: Cascade)
+  listing                          B2BListing @relation("QuotationRequest_listing_to_B2BListing", fields: [listing_id], references: [id], onDelete: Cascade)
+
+  quotations                       Quotation[] @relation("Quotation_request_to_QuotationRequest")
+
+  @@index([created_at])
+  @@index([buyer_id])
+  @@index([listing_id])
+  @@index([status])
+
+  @@map("quotation_requests")
+}
+
+model Quotation {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  request_id                       BigInt
+  supplier_id                      BigInt
+  unit_price                       Decimal @db.Decimal(12, 2)
+  total_price                      Decimal @db.Decimal(14, 2)
+  delivery_timeline                String @db.VarChar(120)
+  terms                            String @db.LongText
+  status                           String @db.VarChar(20) @default("sent")
+
+  request                          QuotationRequest @relation("Quotation_request_to_QuotationRequest", fields: [request_id], references: [id], onDelete: Cascade)
+  supplier                         BusinessProfile @relation("Quotation_supplier_to_BusinessProfile", fields: [supplier_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([request_id])
+  @@index([supplier_id])
+
+  @@map("quotations")
+}
+
+model B2BEnquiry {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  buyer_id                         BigInt
+  business_id                      BigInt
+  listing_id                       BigInt?
+  subject                          String @db.VarChar(200)
+  message                          String @db.LongText
+  quantity                         Int?
+  status                           String @db.VarChar(20) @default("new")
+  supplier_reply                   String @db.LongText
+
+  buyer                            User @relation("B2BEnquiry_buyer_to_User", fields: [buyer_id], references: [id], onDelete: Cascade)
+  business                         BusinessProfile @relation("B2BEnquiry_business_to_BusinessProfile", fields: [business_id], references: [id], onDelete: Cascade)
+  listing                          B2BListing? @relation("B2BEnquiry_listing_to_B2BListing", fields: [listing_id], references: [id], onDelete: SetNull)
+
+  @@index([created_at])
+  @@index([buyer_id])
+  @@index([business_id])
+  @@index([listing_id])
+  @@index([status])
+
+  @@map("b2b_enquiries")
+}
+
+model ClassifiedCategory {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  name                             String @db.VarChar(120)
+  slug                             String @db.VarChar(140) @unique
+  icon                             String @db.VarChar(50) @default("package")
+  description                      String @db.VarChar(240)
+  sort_order                       Int @default(0)
+  is_active                        Boolean @default(true)
+
+  ads                              ClassifiedAd[] @relation("ClassifiedAd_category_to_ClassifiedCategory")
+
+  @@index([created_at])
+  @@index([is_active])
+
+  @@map("classified_categories")
+}
+
+model ClassifiedAd {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  owner_id                         BigInt?
+  category_id                      BigInt
+  title                            String @db.VarChar(220)
+  slug                             String @db.VarChar(240) @unique
+  description                      String @db.LongText
+  price                            Decimal @db.Decimal(12, 2)
+  is_negotiable                    Boolean @default(true)
+  condition                        String @db.VarChar(20) @default("good")
+  location                         String @db.VarChar(160)
+  city                             String @db.VarChar(80)
+  state                            String @db.VarChar(80) @default("India")
+  seller_name                      String @db.VarChar(140)
+  seller_phone                     String @db.VarChar(20)
+  seller_verified                  Boolean @default(false)
+  seller_type                      String @db.VarChar(30) @default("Individual")
+  images                           Json
+  is_featured                      Boolean @default(false)
+  views_count                      Int @default(0)
+  status                           String @db.VarChar(20) @default("active")
+  rejection_reason                 String @db.LongText
+  expires_at                       DateTime?
+
+  owner                            User? @relation("ClassifiedAd_owner_to_User", fields: [owner_id], references: [id], onDelete: SetNull)
+  category                         ClassifiedCategory @relation("ClassifiedAd_category_to_ClassifiedCategory", fields: [category_id], references: [id], onDelete: Restrict)
+
+  saved_by                         SavedClassifiedAd[] @relation("SavedClassifiedAd_ad_to_ClassifiedAd")
+
+  @@index([created_at])
+  @@index([owner_id])
+  @@index([category_id])
+  @@index([title])
+  @@index([price])
+  @@index([condition])
+  @@index([location])
+  @@index([city])
+  @@index([is_featured])
+  @@index([status])
+  @@index([expires_at])
+  @@index([status, category_id, price], map: "classified__status_f2b0fa_idx")
+  @@index([city, status, created_at(sort: Desc)], map: "classified__city_806551_idx")
+  @@index([status, is_featured(sort: Desc), created_at(sort: Desc), id(sort: Desc)], map: "cls_stat_feat_cr_id_idx")
+  @@index([status, city, is_featured(sort: Desc), created_at(sort: Desc)], map: "cls_stat_city_feat_cr_idx")
+  @@fulltext([title, description], map: "ft_cls_title_desc")
+
+  @@map("classified_ads")
+}
+
+model SavedClassifiedAd {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt
+  ad_id                            BigInt
+
+  user                             User @relation("SavedClassifiedAd_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+  ad                               ClassifiedAd @relation("SavedClassifiedAd_ad_to_ClassifiedAd", fields: [ad_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([ad_id])
+  @@unique([user_id, ad_id])
+
+  @@map("saved_classified_ads")
+}
+
+model SupportTicket {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt
+  module                           String @db.VarChar(40) @default("general")
+  subject                          String @db.VarChar(200)
+  message                          String @db.LongText
+  status                           String @db.VarChar(20) @default("open")
+  priority                         String @db.VarChar(20) @default("medium")
+  admin_reply                      String @db.LongText
+  assigned_to_id                   BigInt?
+
+  user                             User @relation("SupportTicket_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+  assigned_to                      User? @relation("SupportTicket_assigned_to_to_User", fields: [assigned_to_id], references: [id], onDelete: SetNull)
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([module])
+  @@index([status])
+  @@index([assigned_to_id])
+
+  @@map("support_tickets")
+}
+
+model Review {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt
+  module                           String @db.VarChar(40)
+  target_type                      String @db.VarChar(60)
+  target_id                        BigInt
+  rating                           Int
+  title                            String @db.VarChar(160)
+  comment                          String @db.LongText
+  is_visible                       Boolean @default(true)
+
+  user                             User @relation("Review_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([module])
+  @@index([target_type])
+  @@index([target_id])
+  @@index([is_visible])
+  @@index([module, target_type, target_id], map: "reviews_module_5fb44e_idx")
+
+  @@map("reviews")
+}
+
+model Report {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  reporter_id                      BigInt
+  module                           String @db.VarChar(40)
+  target_type                      String @db.VarChar(60)
+  target_id                        BigInt
+  reason                           String @db.VarChar(160)
+  details                          String @db.LongText
+  status                           String @db.VarChar(20) @default("open")
+  resolution_note                  String @db.LongText
+  resolved_by_id                   BigInt?
+
+  reporter                         User @relation("Report_reporter_to_User", fields: [reporter_id], references: [id], onDelete: Cascade)
+  resolved_by                      User? @relation("Report_resolved_by_to_User", fields: [resolved_by_id], references: [id], onDelete: SetNull)
+
+  @@index([created_at])
+  @@index([reporter_id])
+  @@index([module])
+  @@index([target_type])
+  @@index([target_id])
+  @@index([status])
+  @@index([resolved_by_id])
+  @@index([module, target_type, target_id], map: "reports_module_f30896_idx")
+
+  @@map("reports")
+}
+
+model CourseCategory {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  name                             String @db.VarChar(120)
+  slug                             String @db.VarChar(140) @unique
+  icon                             String @db.VarChar(50)
+  is_active                        Boolean @default(true)
+
+  courses                          Course[] @relation("Course_category_to_CourseCategory")
+
+  @@index([created_at])
+
+  @@map("course_categories")
+}
+
+model InstructorProfile {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt @unique
+  display_name                     String @db.VarChar(160)
+  slug                             String @db.VarChar(180) @unique
+  headline                         String @db.VarChar(200)
+  bio                              String @db.LongText
+  expertise                        String @db.VarChar(255)
+  avatar_url                       String @db.VarChar(500)
+  document_url                     String @db.VarChar(500)
+  city                             String @db.VarChar(80)
+  status                           String @db.VarChar(30) @default("pending_review")
+  is_verified                      Boolean @default(false)
+  rejection_reason                 String @db.LongText
+
+  user                             User @relation("InstructorProfile_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  courses                          Course[] @relation("Course_instructor_to_InstructorProfile")
+
+  @@index([created_at])
+  @@index([status])
+  @@index([is_verified])
+
+  @@map("instructor_profiles")
+}
+
+model Course {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  is_deleted                       Boolean @default(false)
+  deleted_at                       DateTime?
+  instructor_id                    BigInt
+  category_id                      BigInt
+  title                            String @db.VarChar(220)
+  slug                             String @db.VarChar(240) @unique
+  subtitle                         String @db.VarChar(255)
+  description                      String @db.LongText
+  thumbnail_url                    String @db.VarChar(500)
+  price                            Decimal @db.Decimal(10, 2)
+  level                            String @db.VarChar(20) @default("beginner")
+  language                         String @db.VarChar(40) @default("English / Hindi")
+  duration_hours                   Decimal @db.Decimal(5, 1)
+  has_certificate                  Boolean @default(true)
+  rating_avg                       Decimal @db.Decimal(3, 2)
+  review_count                     Int @default(0)
+  enrollment_count                 Int @default(0)
+  status                           String @db.VarChar(30) @default("draft")
+  rejection_reason                 String @db.LongText
+  published_at                     DateTime?
+
+  instructor                       InstructorProfile @relation("Course_instructor_to_InstructorProfile", fields: [instructor_id], references: [id], onDelete: Cascade)
+  category                         CourseCategory @relation("Course_category_to_CourseCategory", fields: [category_id], references: [id], onDelete: Restrict)
+
+  modules                          CourseModule[] @relation("CourseModule_course_to_Course")
+  enrollments                      Enrollment[] @relation("Enrollment_course_to_Course")
+  reviews                          CourseReview[] @relation("CourseReview_course_to_Course")
+
+  @@index([created_at])
+  @@index([is_deleted])
+  @@index([instructor_id])
+  @@index([category_id])
+  @@index([title])
+  @@index([price])
+  @@index([level])
+  @@index([status])
+
+  @@map("courses")
+}
+
+model CourseModule {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  course_id                        BigInt
+  title                            String @db.VarChar(200)
+  sort_order                       Int @default(0)
+
+  course                           Course @relation("CourseModule_course_to_Course", fields: [course_id], references: [id], onDelete: Cascade)
+
+  lessons                          CourseLesson[] @relation("CourseLesson_module_to_CourseModule")
+
+  @@index([created_at])
+  @@index([course_id])
+
+  @@map("course_modules")
+}
+
+model CourseLesson {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  module_id                        BigInt
+  title                            String @db.VarChar(200)
+  content                          String @db.LongText
+  video_url                        String @db.VarChar(500)
+  resource_url                     String @db.VarChar(500)
+  duration_minutes                 Int @default(15)
+  is_free_preview                  Boolean @default(false)
+  quiz_question                    String @db.VarChar(300)
+  quiz_options                     Json
+  quiz_correct_index               Int @default(0)
+  sort_order                       Int @default(0)
+
+  module                           CourseModule @relation("CourseLesson_module_to_CourseModule", fields: [module_id], references: [id], onDelete: Cascade)
+
+  progress_records                 LessonProgress[] @relation("LessonProgress_lesson_to_CourseLesson")
+
+  @@index([created_at])
+  @@index([module_id])
+
+  @@map("course_lessons")
+}
+
+model Enrollment {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  student_id                       BigInt
+  course_id                        BigInt
+  payment_status                   String @db.VarChar(20) @default("paid")
+  amount_paid                      Decimal @db.Decimal(10, 2)
+  progress_percent                 Int @default(0)
+  completed_at                     DateTime?
+
+  student                          User @relation("Enrollment_student_to_User", fields: [student_id], references: [id], onDelete: Cascade)
+  course                           Course @relation("Enrollment_course_to_Course", fields: [course_id], references: [id], onDelete: Cascade)
+
+  lesson_progress                  LessonProgress[] @relation("LessonProgress_enrollment_to_Enrollment")
+  certificate                      Certificate? @relation("Certificate_enrollment_to_Enrollment")
+
+  @@index([created_at])
+  @@index([student_id])
+  @@index([course_id])
+  @@unique([student_id, course_id])
+
+  @@map("enrollments")
+}
+
+model LessonProgress {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  enrollment_id                    BigInt
+  lesson_id                        BigInt
+  is_completed                     Boolean @default(false)
+  quiz_passed                      Boolean @default(false)
+  completed_at                     DateTime?
+
+  enrollment                       Enrollment @relation("LessonProgress_enrollment_to_Enrollment", fields: [enrollment_id], references: [id], onDelete: Cascade)
+  lesson                           CourseLesson @relation("LessonProgress_lesson_to_CourseLesson", fields: [lesson_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([enrollment_id])
+  @@index([lesson_id])
+  @@unique([enrollment_id, lesson_id])
+
+  @@map("lesson_progress")
+}
+
+model CourseReview {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  course_id                        BigInt
+  user_id                          BigInt
+  rating                           Int
+  comment                          String @db.LongText
+
+  course                           Course @relation("CourseReview_course_to_Course", fields: [course_id], references: [id], onDelete: Cascade)
+  user                             User @relation("CourseReview_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([course_id])
+  @@index([user_id])
+  @@unique([course_id, user_id])
+
+  @@map("course_reviews")
+}
+
+model Certificate {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  enrollment_id                    BigInt @unique
+  certificate_code                 String @db.VarChar(40) @unique
+  issued_at                        DateTime @default(now())
+
+  enrollment                       Enrollment @relation("Certificate_enrollment_to_Enrollment", fields: [enrollment_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+
+  @@map("certificates")
+}
+
+model JobCategory {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  name                             String @db.VarChar(120)
+  slug                             String @db.VarChar(140) @unique
+  icon                             String @db.VarChar(50)
+  is_active                        Boolean @default(true)
+
+  jobs                             Job[] @relation("Job_category_to_JobCategory")
+
+  @@index([created_at])
+
+  @@map("job_categories")
+}
+
+model JobSeekerProfile {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt @unique
+  headline                         String @db.VarChar(180)
+  qualifications                   String @db.VarChar(255)
+  experience_years                 Int @default(0)
+  skills                           String @db.LongText
+  preferred_locations              String @db.VarChar(255)
+  expected_salary_inr              Int?
+  city                             String @db.VarChar(80)
+  state                            String @db.VarChar(80)
+
+  user                             User @relation("JobSeekerProfile_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  resumes                          Resume[] @relation("Resume_job_seeker_to_JobSeekerProfile")
+
+  @@index([created_at])
+
+  @@map("job_seeker_profiles")
+}
+
+model EmployerProfile {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt @unique
+  company_name                     String @db.VarChar(180)
+  slug                             String @db.VarChar(200) @unique
+  industry                         String @db.VarChar(120)
+  company_size                     String @db.VarChar(60)
+  website_url                      String @db.VarChar(300)
+  logo_url                         String @db.VarChar(500)
+  document_url                     String @db.VarChar(500)
+  description                      String @db.LongText
+  city                             String @db.VarChar(80)
+  state                            String @db.VarChar(80)
+  status                           String @db.VarChar(30) @default("pending_review")
+  is_verified                      Boolean @default(false)
+  rejection_reason                 String @db.LongText
+
+  user                             User @relation("EmployerProfile_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  jobs                             Job[] @relation("Job_employer_to_EmployerProfile")
+
+  @@index([created_at])
+  @@index([company_name])
+  @@index([city])
+  @@index([status])
+  @@index([is_verified])
+
+  @@map("employer_profiles")
+}
+
+model Resume {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  job_seeker_id                    BigInt
+  title                            String @db.VarChar(150)
+  file_url                         String @db.VarChar(500)
+  is_default                       Boolean @default(true)
+
+  job_seeker                       JobSeekerProfile @relation("Resume_job_seeker_to_JobSeekerProfile", fields: [job_seeker_id], references: [id], onDelete: Cascade)
+
+  job_applications_resume_rel      JobApplication[] @relation("JobApplication_resume_to_Resume")
+
+  @@index([created_at])
+  @@index([job_seeker_id])
+
+  @@map("resumes")
+}
+
+model Job {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  is_deleted                       Boolean @default(false)
+  deleted_at                       DateTime?
+  employer_id                      BigInt
+  category_id                      BigInt
+  title                            String @db.VarChar(220)
+  slug                             String @db.VarChar(240) @unique
+  description                      String @db.LongText
+  qualifications                   String @db.VarChar(255)
+  skills_required                  String @db.LongText
+  experience_min_years             Int @default(0)
+  experience_max_years             Int @default(5)
+  salary_min_inr                   Int @default(300000)
+  salary_max_inr                   Int @default(800000)
+  employment_type                  String @db.VarChar(20) @default("full_time")
+  city                             String @db.VarChar(80)
+  state                            String @db.VarChar(80)
+  is_remote                        Boolean @default(false)
+  openings                         Int @default(1)
+  status                           String @db.VarChar(30) @default("draft")
+  rejection_reason                 String @db.LongText
+  is_active                        Boolean @default(true)
+  published_at                     DateTime?
+
+  employer                         EmployerProfile @relation("Job_employer_to_EmployerProfile", fields: [employer_id], references: [id], onDelete: Cascade)
+  category                         JobCategory @relation("Job_category_to_JobCategory", fields: [category_id], references: [id], onDelete: Restrict)
+
+  applications                     JobApplication[] @relation("JobApplication_job_to_Job")
+  saved_by                         SavedJob[] @relation("SavedJob_job_to_Job")
+
+  @@index([created_at])
+  @@index([is_deleted])
+  @@index([employer_id])
+  @@index([category_id])
+  @@index([title])
+  @@index([salary_min_inr])
+  @@index([salary_max_inr])
+  @@index([employment_type])
+  @@index([city])
+  @@index([status])
+  @@index([is_active])
+  @@index([status, city, employment_type], map: "jobs_status_1fdb2c_idx")
+
+  @@map("jobs")
+}
+
+model JobApplication {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  job_id                           BigInt
+  applicant_id                     BigInt
+  resume_id                        BigInt?
+  resume_url_snapshot              String @db.VarChar(500)
+  cover_letter                     String @db.LongText
+  status                           String @db.VarChar(20) @default("applied")
+  interview_date                   DateTime?
+  interview_notes                  String @db.LongText
+  employer_notes                   String @db.LongText
+
+  job                              Job @relation("JobApplication_job_to_Job", fields: [job_id], references: [id], onDelete: Cascade)
+  applicant                        User @relation("JobApplication_applicant_to_User", fields: [applicant_id], references: [id], onDelete: Cascade)
+  resume                           Resume? @relation("JobApplication_resume_to_Resume", fields: [resume_id], references: [id], onDelete: SetNull)
+
+  @@index([created_at])
+  @@index([job_id])
+  @@index([applicant_id])
+  @@index([resume_id])
+  @@index([status])
+  @@unique([job_id, applicant_id])
+
+  @@map("job_applications")
+}
+
+model SavedJob {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt
+  job_id                           BigInt
+
+  user                             User @relation("SavedJob_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+  job                              Job @relation("SavedJob_job_to_Job", fields: [job_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([job_id])
+  @@unique([user_id, job_id])
+
+  @@map("saved_jobs")
+}
+
+model MatrimonyProfile {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt @unique
+  profile_code                     String @db.VarChar(30) @unique
+  display_name                     String @db.VarChar(120)
+  gender                           String @db.VarChar(20)
+  age                              Int
+  height_cm                        Int?
+  marital_status                   String @db.VarChar(40) @default("Never Married")
+  religion                         String @db.VarChar(60)
+  mother_tongue                    String @db.VarChar(60)
+  education                        String @db.VarChar(150)
+  occupation                       String @db.VarChar(150)
+  annual_income_range              String @db.VarChar(80)
+  city                             String @db.VarChar(80)
+  state                            String @db.VarChar(80)
+  about_me                         String @db.LongText
+  family_details                   String @db.LongText
+  contact_phone                    String @db.VarChar(20)
+  show_contact_to_matches          Boolean @default(true)
+  photo_visibility                 String @db.VarChar(20) @default("members_only")
+  is_public_preview                Boolean @default(true)
+  is_demo                          Boolean @default(false)
+  status                           String @db.VarChar(30) @default("pending_review")
+  is_verified                      Boolean @default(false)
+  rejection_reason                 String @db.LongText
+
+  user                             User @relation("MatrimonyProfile_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  preferences                      MatrimonyPreference? @relation("MatrimonyPreference_profile_to_MatrimonyProfile")
+  photos                           MatrimonyPhoto[] @relation("MatrimonyPhoto_profile_to_MatrimonyProfile")
+  sent_interests                   MatrimonyInterest[] @relation("MatrimonyInterest_sender_to_MatrimonyProfile")
+  received_interests               MatrimonyInterest[] @relation("MatrimonyInterest_recipient_to_MatrimonyProfile")
+  reports                          ProfileReport[] @relation("ProfileReport_reported_profile_to_MatrimonyProfile")
+
+  @@index([created_at])
+  @@index([gender])
+  @@index([age])
+  @@index([mother_tongue])
+  @@index([education])
+  @@index([occupation])
+  @@index([city])
+  @@index([is_public_preview])
+  @@index([status])
+  @@index([is_verified])
+
+  @@map("matrimony_profiles")
+}
+
+model MatrimonyPreference {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  profile_id                       BigInt @unique
+  preferred_gender                 String @db.VarChar(20)
+  age_min                          Int @default(21)
+  age_max                          Int @default(35)
+  education                        String @db.VarChar(150)
+  occupation                       String @db.VarChar(150)
+  preferred_cities                 String @db.VarChar(255)
+  mother_tongue                    String @db.VarChar(80)
+
+  profile                          MatrimonyProfile @relation("MatrimonyPreference_profile_to_MatrimonyProfile", fields: [profile_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+
+  @@map("matrimony_preferences")
+}
+
+model MatrimonyPhoto {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  profile_id                       BigInt
+  image_url                        String @db.VarChar(500)
+  is_primary                       Boolean @default(false)
+  is_approved                      Boolean @default(false)
+
+  profile                          MatrimonyProfile @relation("MatrimonyPhoto_profile_to_MatrimonyProfile", fields: [profile_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([profile_id])
+  @@index([is_approved])
+
+  @@map("matrimony_photos")
+}
+
+model MatrimonyInterest {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  sender_id                        BigInt
+  recipient_id                     BigInt
+  message                          String @db.LongText
+  status                           String @db.VarChar(20) @default("pending")
+
+  sender                           MatrimonyProfile @relation("MatrimonyInterest_sender_to_MatrimonyProfile", fields: [sender_id], references: [id], onDelete: Cascade)
+  recipient                        MatrimonyProfile @relation("MatrimonyInterest_recipient_to_MatrimonyProfile", fields: [recipient_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([sender_id])
+  @@index([recipient_id])
+  @@index([status])
+  @@unique([sender_id, recipient_id])
+
+  @@map("matrimony_interests")
+}
+
+model ProfileBlock {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  blocker_id                       BigInt
+  blocked_user_id                  BigInt
+  reason                           String @db.VarChar(200)
+
+  blocker                          User @relation("ProfileBlock_blocker_to_User", fields: [blocker_id], references: [id], onDelete: Cascade)
+  blocked_user                     User @relation("ProfileBlock_blocked_user_to_User", fields: [blocked_user_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([blocker_id])
+  @@index([blocked_user_id])
+  @@unique([blocker_id, blocked_user_id])
+
+  @@map("profile_blocks")
+}
+
+model ProfileReport {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  reporter_id                      BigInt
+  reported_profile_id              BigInt
+  reason                           String @db.VarChar(160)
+  details                          String @db.LongText
+  status                           String @db.VarChar(20) @default("open")
+
+  reporter                         User @relation("ProfileReport_reporter_to_User", fields: [reporter_id], references: [id], onDelete: Cascade)
+  reported_profile                 MatrimonyProfile @relation("ProfileReport_reported_profile_to_MatrimonyProfile", fields: [reported_profile_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([reporter_id])
+  @@index([reported_profile_id])
+  @@index([status])
+
+  @@map("profile_reports")
+}
+
+model Conversation {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  module                           String @db.VarChar(40) @default("general")
+  context_type                     String @db.VarChar(60)
+  context_id                       BigInt?
+  title                            String @db.VarChar(200)
+
+  members                          ConversationMember[] @relation("ConversationMember_conversation_to_Conversation")
+  messages                         Message[] @relation("Message_conversation_to_Conversation")
+
+  @@index([created_at])
+  @@index([module])
+
+  @@map("conversations")
+}
+
+model ConversationMember {
+  id                               BigInt @id @default(autoincrement())
+  conversation_id                  BigInt
+  user_id                          BigInt
+  joined_at                        DateTime
+  last_read_at                     DateTime?
+
+  conversation                     Conversation @relation("ConversationMember_conversation_to_Conversation", fields: [conversation_id], references: [id], onDelete: Cascade)
+  user                             User @relation("ConversationMember_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([conversation_id])
+  @@index([user_id])
+  @@unique([conversation_id, user_id])
+
+  @@map("conversation_members")
+}
+
+model Message {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  conversation_id                  BigInt
+  sender_id                        BigInt
+  body                             String @db.LongText
+  attachment_url                   String @db.VarChar(500)
+  is_read                          Boolean @default(false)
+
+  conversation                     Conversation @relation("Message_conversation_to_Conversation", fields: [conversation_id], references: [id], onDelete: Cascade)
+  sender                           User @relation("Message_sender_to_User", fields: [sender_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([conversation_id])
+  @@index([sender_id])
+  @@index([is_read])
+
+  @@map("messages")
+}
+
+model ListingSubmission {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt
+  module                           String @db.VarChar(40)
+  target_type                      String @db.VarChar(60)
+  target_id                        BigInt
+  title_snapshot                   String @db.VarChar(240)
+  status                           String @db.VarChar(30) @default("draft")
+  rejection_reason                 String @db.LongText
+  changes_requested_notes          String @db.LongText
+  submitted_at                     DateTime?
+  reviewed_by_id                   BigInt?
+  reviewed_at                      DateTime?
+
+  user                             User @relation("ListingSubmission_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+  reviewed_by                      User? @relation("ListingSubmission_reviewed_by_to_User", fields: [reviewed_by_id], references: [id], onDelete: SetNull)
+
+  history                          ApprovalHistory[] @relation("ApprovalHistory_submission_to_ListingSubmission")
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([module])
+  @@index([target_type])
+  @@index([target_id])
+  @@index([status])
+  @@index([reviewed_by_id])
+  @@unique([target_type, target_id])
+  @@index([module, status, updated_at(sort: Desc)], map: "listing_sub_module_1eb64d_idx")
+
+  @@map("listing_submissions")
+}
+
+model ApprovalHistory {
+  id                               BigInt @id @default(autoincrement())
+  submission_id                    BigInt
+  actor_id                         BigInt?
+  from_status                      String @db.VarChar(30)
+  to_status                        String @db.VarChar(30)
+  note                             String @db.LongText
+  created_at                       DateTime @default(now())
+
+  submission                       ListingSubmission @relation("ApprovalHistory_submission_to_ListingSubmission", fields: [submission_id], references: [id], onDelete: Cascade)
+  actor                            User? @relation("ApprovalHistory_actor_to_User", fields: [actor_id], references: [id], onDelete: SetNull)
+
+  @@index([submission_id])
+  @@index([actor_id])
+
+  @@map("approval_history")
+}
+
+model ModerationAction {
+  id                               BigInt @id @default(autoincrement())
+  admin_user_id                    BigInt?
+  action_type                      String @db.VarChar(60)
+  target_type                      String @db.VarChar(60)
+  target_id                        BigInt
+  reason                           String @db.LongText
+  metadata                         Json
+  created_at                       DateTime @default(now())
+
+  admin_user                       User? @relation("ModerationAction_admin_user_to_User", fields: [admin_user_id], references: [id], onDelete: SetNull)
+
+  @@index([admin_user_id])
+  @@index([action_type])
+  @@index([target_type])
+  @@index([target_id])
+
+  @@map("moderation_actions")
+}
+
+model AuditLog {
+  id                               BigInt @id @default(autoincrement())
+  actor_id                         BigInt?
+  action                           String @db.VarChar(100)
+  entity_type                      String @db.VarChar(60)
+  entity_id                        BigInt?
+  ip_address                       String? @db.VarChar(39)
+  details                          Json
+  created_at                       DateTime @default(now())
+
+  actor                            User? @relation("AuditLog_actor_to_User", fields: [actor_id], references: [id], onDelete: SetNull)
+
+  @@index([actor_id])
+  @@index([action])
+  @@index([entity_type])
+  @@index([created_at])
+
+  @@map("audit_logs")
+}
+
+model Notification {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt
+  category                         String @db.VarChar(50) @default("general")
+  title                            String @db.VarChar(180)
+  message                          String @db.LongText
+  link                             String @db.VarChar(300)
+  is_read                          Boolean @default(false)
+  read_at                          DateTime?
+  metadata                         Json
+
+  user                             User @relation("Notification_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([category])
+  @@index([is_read])
+  @@index([user_id, is_read, created_at(sort: Desc)], map: "notificatio_user_id_c4e471_idx")
+
+  @@map("notifications")
+}
+
+model Payment {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt
+  order_reference                  String @db.VarChar(80) @unique
+  module                           String @db.VarChar(40)
+  target_type                      String @db.VarChar(60)
+  target_id                        BigInt
+  amount                           Decimal @db.Decimal(12, 2)
+  currency                         String @db.VarChar(10) @default("INR")
+  gateway                          String @db.VarChar(30) @default("razorpay")
+  razorpay_order_id                String @db.VarChar(120)
+  razorpay_payment_id              String @db.VarChar(120)
+  razorpay_signature               String @db.VarChar(255)
+  status                           String @db.VarChar(20) @default("created")
+  failure_reason                   String @db.LongText
+  metadata                         Json
+
+  user                             User @relation("Payment_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  refunds                          Refund[] @relation("Refund_payment_to_Payment")
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([module])
+  @@index([target_id])
+  @@index([razorpay_order_id])
+  @@index([razorpay_payment_id])
+  @@index([status])
+  @@index([module, target_type, target_id], map: "payments_module_c63825_idx")
+
+  @@map("payments")
+}
+
+model Refund {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  payment_id                       BigInt
+  requested_by_id                  BigInt
+  amount                           Decimal @db.Decimal(12, 2)
+  reason                           String @db.LongText
+  status                           String @db.VarChar(20) @default("requested")
+  razorpay_refund_id               String @db.VarChar(120)
+  processed_by_id                  BigInt?
+  processed_at                     DateTime?
+
+  payment                          Payment @relation("Refund_payment_to_Payment", fields: [payment_id], references: [id], onDelete: Cascade)
+  requested_by                     User @relation("Refund_requested_by_to_User", fields: [requested_by_id], references: [id], onDelete: Cascade)
+  processed_by                     User? @relation("Refund_processed_by_to_User", fields: [processed_by_id], references: [id], onDelete: SetNull)
+
+  @@index([created_at])
+  @@index([payment_id])
+  @@index([requested_by_id])
+  @@index([status])
+  @@index([processed_by_id])
+
+  @@map("refunds")
+}
+
+model ServiceCategory {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  name                             String @db.VarChar(120)
+  slug                             String @db.VarChar(140) @unique
+  icon                             String @db.VarChar(50)
+  image_url                        String @db.VarChar(500)
+  is_active                        Boolean @default(true)
+
+  services                         Service[] @relation("Service_category_to_ServiceCategory")
+
+  @@index([created_at])
+
+  @@map("service_categories")
+}
+
+model ServiceProvider {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt @unique
+  business_name                    String @db.VarChar(180)
+  slug                             String @db.VarChar(200) @unique
+  tagline                          String @db.VarChar(200)
+  experience_years                 Int @default(1)
+  bio                              String @db.LongText
+  avatar_url                       String @db.VarChar(500)
+  document_url                     String @db.VarChar(500)
+  city                             String @db.VarChar(80)
+  state                            String @db.VarChar(80)
+  rating_avg                       Decimal @db.Decimal(3, 2)
+  review_count                     Int @default(0)
+  status                           String @db.VarChar(30) @default("pending_review")
+  is_verified                      Boolean @default(false)
+  rejection_reason                 String @db.LongText
+
+  user                             User @relation("ServiceProvider_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  services                         Service[] @relation("Service_provider_to_ServiceProvider")
+  service_areas                    ServiceArea[] @relation("ServiceArea_provider_to_ServiceProvider")
+  availability_slots               ProviderAvailability[] @relation("ProviderAvailability_provider_to_ServiceProvider")
+  bookings                         ServiceBooking[] @relation("ServiceBooking_provider_to_ServiceProvider")
+  reviews                          ServiceReview[] @relation("ServiceReview_provider_to_ServiceProvider")
+
+  @@index([created_at])
+  @@index([business_name])
+  @@index([city])
+  @@index([status])
+  @@index([is_verified])
+
+  @@map("service_providers")
+}
+
+model Service {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  is_deleted                       Boolean @default(false)
+  deleted_at                       DateTime?
+  provider_id                      BigInt
+  category_id                      BigInt
+  title                            String @db.VarChar(200)
+  slug                             String @db.VarChar(220) @unique
+  description                      String @db.LongText
+  base_price                       Decimal @db.Decimal(10, 2)
+  price_unit                       String @db.VarChar(40) @default("Per Visit")
+  duration_minutes                 Int @default(60)
+  image_url                        String @db.VarChar(500)
+  city                             String @db.VarChar(80)
+  state                            String @db.VarChar(80)
+  rating_avg                       Decimal @db.Decimal(3, 2)
+  review_count                     Int @default(0)
+  status                           String @db.VarChar(30) @default("draft")
+  rejection_reason                 String @db.LongText
+  published_at                     DateTime?
+
+  provider                         ServiceProvider @relation("Service_provider_to_ServiceProvider", fields: [provider_id], references: [id], onDelete: Cascade)
+  category                         ServiceCategory @relation("Service_category_to_ServiceCategory", fields: [category_id], references: [id], onDelete: Restrict)
+
+  bookings                         ServiceBooking[] @relation("ServiceBooking_service_to_Service")
+  reviews                          ServiceReview[] @relation("ServiceReview_service_to_Service")
+
+  @@index([created_at])
+  @@index([is_deleted])
+  @@index([provider_id])
+  @@index([category_id])
+  @@index([title])
+  @@index([base_price])
+  @@index([city])
+  @@index([status])
+
+  @@map("services")
+}
+
+model ServiceArea {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  provider_id                      BigInt
+  city                             String @db.VarChar(80)
+  area_name                        String @db.VarChar(120)
+  pincode                          String @db.VarChar(10)
+
+  provider                         ServiceProvider @relation("ServiceArea_provider_to_ServiceProvider", fields: [provider_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([provider_id])
+
+  @@map("service_areas")
+}
+
+model ProviderAvailability {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  provider_id                      BigInt
+  day_of_week                      Int
+  start_time                       DateTime @db.Time(0)
+  end_time                         DateTime @db.Time(0)
+  is_available                     Boolean @default(true)
+
+  provider                         ServiceProvider @relation("ProviderAvailability_provider_to_ServiceProvider", fields: [provider_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([provider_id])
+
+  @@map("provider_availability")
+}
+
+model ServiceBooking {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  booking_number                   String @db.VarChar(40) @unique
+  customer_id                      BigInt
+  service_id                       BigInt
+  provider_id                      BigInt
+  booking_date                     DateTime @db.Date
+  time_slot                        String @db.VarChar(40)
+  service_address                  String @db.LongText
+  city                             String @db.VarChar(80)
+  quoted_price                     Decimal @db.Decimal(10, 2)
+  notes                            String @db.LongText
+  status                           String @db.VarChar(20) @default("requested")
+  payment_status                   String @db.VarChar(20) @default("pending")
+
+  customer                         User @relation("ServiceBooking_customer_to_User", fields: [customer_id], references: [id], onDelete: Cascade)
+  service                          Service @relation("ServiceBooking_service_to_Service", fields: [service_id], references: [id], onDelete: Cascade)
+  provider                         ServiceProvider @relation("ServiceBooking_provider_to_ServiceProvider", fields: [provider_id], references: [id], onDelete: Cascade)
+
+  review                           ServiceReview? @relation("ServiceReview_booking_to_ServiceBooking")
+
+  @@index([created_at])
+  @@index([customer_id])
+  @@index([service_id])
+  @@index([provider_id])
+  @@index([booking_date])
+  @@index([status])
+
+  @@map("service_bookings")
+}
+
+model ServiceReview {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  service_id                       BigInt
+  provider_id                      BigInt
+  booking_id                       BigInt @unique
+  user_id                          BigInt
+  rating                           Int
+  comment                          String @db.LongText
+
+  service                          Service @relation("ServiceReview_service_to_Service", fields: [service_id], references: [id], onDelete: Cascade)
+  provider                         ServiceProvider @relation("ServiceReview_provider_to_ServiceProvider", fields: [provider_id], references: [id], onDelete: Cascade)
+  booking                          ServiceBooking @relation("ServiceReview_booking_to_ServiceBooking", fields: [booking_id], references: [id], onDelete: Cascade)
+  user                             User @relation("ServiceReview_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([service_id])
+  @@index([provider_id])
+  @@index([user_id])
+
+  @@map("service_reviews")
+}
+
+model ProductCategory {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  name                             String @db.VarChar(120)
+  slug                             String @db.VarChar(140) @unique
+  icon                             String @db.VarChar(50)
+  image_url                        String @db.VarChar(500)
+  parent_id                        BigInt?
+  sort_order                       Int @default(0)
+  is_active                        Boolean @default(true)
+
+  parent                           ProductCategory? @relation("ProductCategory_parent_to_ProductCategory", fields: [parent_id], references: [id], onDelete: SetNull)
+
+  children                         ProductCategory[] @relation("ProductCategory_parent_to_ProductCategory")
+  products                         Product[] @relation("Product_category_to_ProductCategory")
+
+  @@index([created_at])
+  @@index([parent_id])
+  @@index([is_active])
+
+  @@map("product_categories")
+}
+
+model SellerProfile {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt @unique
+  store_name                       String @db.VarChar(160)
+  slug                             String @db.VarChar(180) @unique
+  business_type                    String @db.VarChar(60) @default("Proprietorship")
+  owner_name                       String @db.VarChar(150)
+  contact_email                    String @db.VarChar(254)
+  contact_mobile                   String @db.VarChar(20)
+  business_address                 String @db.LongText
+  gst_number                       String @db.VarChar(30)
+  pan_number_masked                String @db.VarChar(20)
+  bank_account_masked              String @db.VarChar(30)
+  ifsc_code                        String @db.VarChar(20)
+  document_url                     String @db.VarChar(500)
+  description                      String @db.LongText
+  city                             String @db.VarChar(80)
+  state                            String @db.VarChar(80)
+  logo_url                         String @db.VarChar(500)
+  status                           String @db.VarChar(30) @default("pending_review")
+  is_verified                      Boolean @default(false)
+  rejection_reason                 String @db.LongText
+
+  user                             User @relation("SellerProfile_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  products                         Product[] @relation("Product_seller_to_SellerProfile")
+  order_items                      OrderItem[] @relation("OrderItem_seller_to_SellerProfile")
+
+  @@index([created_at])
+  @@index([city])
+  @@index([status])
+  @@index([is_verified])
+
+  @@map("seller_profiles")
+}
+
+model Product {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  is_deleted                       Boolean @default(false)
+  deleted_at                       DateTime?
+  seller_id                        BigInt
+  category_id                      BigInt
+  title                            String @db.VarChar(220)
+  slug                             String @db.VarChar(240) @unique
+  brand                            String @db.VarChar(100)
+  sku                              String @db.VarChar(60)
+  description                      String @db.LongText
+  specifications                   Json
+  variants                         Json
+  price                            Decimal @db.Decimal(12, 2)
+  mrp                              Decimal? @db.Decimal(12, 2)
+  stock_quantity                   Int @default(1)
+  city                             String @db.VarChar(80)
+  state                            String @db.VarChar(80)
+  delivery_days                    Int @default(3)
+  return_days                      Int @default(7)
+  is_deal_of_day                   Boolean @default(false)
+  is_bestseller                    Boolean @default(false)
+  is_handloom                      Boolean @default(false)
+  status                           String @db.VarChar(30) @default("draft")
+  rejection_reason                 String @db.LongText
+  rating_avg                       Decimal @db.Decimal(3, 2)
+  review_count                     Int @default(0)
+  sold_count                       Int @default(0)
+  published_at                     DateTime?
+
+  seller                           SellerProfile @relation("Product_seller_to_SellerProfile", fields: [seller_id], references: [id], onDelete: Cascade)
+  category                         ProductCategory @relation("Product_category_to_ProductCategory", fields: [category_id], references: [id], onDelete: Restrict)
+
+  images                           ProductImage[] @relation("ProductImage_product_to_Product")
+  cart_items                       CartItem[] @relation("CartItem_product_to_Product")
+  saved_for_later_by               SavedForLater[] @relation("SavedForLater_product_to_Product")
+  wishlisted_by                    Wishlist[] @relation("Wishlist_product_to_Product")
+  order_items                      OrderItem[] @relation("OrderItem_product_to_Product")
+  reviews                          ProductReview[] @relation("ProductReview_product_to_Product")
+
+  @@index([created_at])
+  @@index([is_deleted])
+  @@index([seller_id])
+  @@index([category_id])
+  @@index([title])
+  @@index([brand])
+  @@index([price])
+  @@index([city])
+  @@index([is_deal_of_day])
+  @@index([is_bestseller])
+  @@index([is_handloom])
+  @@index([status])
+  @@index([status, category_id, price], map: "products_status_62771a_idx")
+  @@index([city, status], map: "products_city_e1f885_idx")
+
+  @@map("products")
+}
+
+model ProductImage {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  product_id                       BigInt
+  image_url                        String @db.VarChar(500)
+  alt_text                         String @db.VarChar(180)
+  is_primary                       Boolean @default(false)
+  sort_order                       Int @default(0)
+
+  product                          Product @relation("ProductImage_product_to_Product", fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([product_id])
+
+  @@map("product_images")
+}
+
+model Coupon {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  code                             String @db.VarChar(40) @unique
+  description                      String @db.VarChar(200)
+  discount_percent                 Int @default(10)
+  max_discount                     Decimal @db.Decimal(10, 2)
+  min_order_amount                 Decimal @db.Decimal(10, 2)
+  is_active                        Boolean @default(true)
+  expires_at                       DateTime?
+
+  @@index([created_at])
+  @@index([is_active])
+
+  @@map("shopping_coupons")
+}
+
+model Cart {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt @unique
+
+  user                             User @relation("Cart_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  items                            CartItem[] @relation("CartItem_cart_to_Cart")
+
+  @@index([created_at])
+
+  @@map("carts")
+}
+
+model CartItem {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  cart_id                          BigInt
+  product_id                       BigInt
+  selected_variant                 String @db.VarChar(160) @default("")
+  quantity                         Int @default(1)
+
+  cart                             Cart @relation("CartItem_cart_to_Cart", fields: [cart_id], references: [id], onDelete: Cascade)
+  product                          Product @relation("CartItem_product_to_Product", fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([cart_id])
+  @@index([product_id])
+  @@unique([cart_id, product_id, selected_variant])
+
+  @@map("cart_items")
+}
+
+model SavedForLater {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt
+  product_id                       BigInt
+  selected_variant                 String @db.VarChar(160) @default("")
+
+  user                             User @relation("SavedForLater_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+  product                          Product @relation("SavedForLater_product_to_Product", fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([product_id])
+  @@unique([user_id, product_id, selected_variant])
+
+  @@map("saved_for_later")
+}
+
+model Wishlist {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  user_id                          BigInt
+  product_id                       BigInt
+
+  user                             User @relation("Wishlist_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+  product                          Product @relation("Wishlist_product_to_Product", fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([product_id])
+  @@unique([user_id, product_id])
+
+  @@map("wishlists")
+}
+
+model Order {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  order_number                     String @db.VarChar(40) @unique
+  user_id                          BigInt
+  shipping_address_snapshot        Json
+  delivery_method                  String @db.VarChar(40) @default("standard")
+  coupon_code                      String @db.VarChar(40)
+  discount_amount                  Decimal @db.Decimal(10, 2)
+  subtotal                         Decimal @db.Decimal(12, 2)
+  shipping_fee                     Decimal @db.Decimal(10, 2)
+  total_amount                     Decimal @db.Decimal(12, 2)
+  status                           String @db.VarChar(30) @default("pending_payment")
+  payment_status                   String @db.VarChar(30) @default("pending")
+  payment_method                   String @db.VarChar(40) @default("razorpay")
+  notes                            String @db.LongText
+
+  user                             User @relation("Order_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+
+  items                            OrderItem[] @relation("OrderItem_order_to_Order")
+  shipment                         Shipment? @relation("Shipment_order_to_Order")
+  product_reviews_order_rel        ProductReview[] @relation("ProductReview_order_to_Order")
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([status])
+  @@index([payment_status])
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  order_id                         BigInt
+  product_id                       BigInt
+  seller_id                        BigInt
+  title_snapshot                   String @db.VarChar(220)
+  selected_variant                 String @db.VarChar(160) @default("")
+  unit_price                       Decimal @db.Decimal(12, 2)
+  quantity                         Int
+  line_total                       Decimal @db.Decimal(12, 2)
+  fulfillment_status               String @db.VarChar(30) @default("pending")
+
+  order                            Order @relation("OrderItem_order_to_Order", fields: [order_id], references: [id], onDelete: Cascade)
+  product                          Product @relation("OrderItem_product_to_Product", fields: [product_id], references: [id], onDelete: Restrict)
+  seller                           SellerProfile @relation("OrderItem_seller_to_SellerProfile", fields: [seller_id], references: [id], onDelete: Restrict)
+
+  @@index([created_at])
+  @@index([order_id])
+  @@index([product_id])
+  @@index([seller_id])
+
+  @@map("order_items")
+}
+
+model Shipment {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  order_id                         BigInt @unique
+  courier_name                     String @db.VarChar(100) @default("DealBay Express Logistics")
+  tracking_number                  String @db.VarChar(80)
+  status                           String @db.VarChar(40) @default("preparing")
+  shipped_at                       DateTime?
+  delivered_at                     DateTime?
+  notes                            String @db.LongText
+
+  order                            Order @relation("Shipment_order_to_Order", fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([created_at])
+
+  @@map("shipments")
+}
+
+model ProductReview {
+  id                               BigInt @id @default(autoincrement())
+  created_at                       DateTime @default(now())
+  updated_at                       DateTime @updatedAt
+  product_id                       BigInt
+  user_id                          BigInt
+  order_id                         BigInt?
+  rating                           Int
+  title                            String @db.VarChar(160)
+  comment                          String @db.LongText
+
+  product                          Product @relation("ProductReview_product_to_Product", fields: [product_id], references: [id], onDelete: Cascade)
+  user                             User @relation("ProductReview_user_to_User", fields: [user_id], references: [id], onDelete: Cascade)
+  order                            Order? @relation("ProductReview_order_to_Order", fields: [order_id], references: [id], onDelete: SetNull)
+
+  @@index([created_at])
+  @@index([product_id])
+  @@index([user_id])
+  @@index([order_id])
+  @@unique([product_id, user_id])
+
+  @@map("product_reviews")
+}
+
+model JwtOutstandingToken {
+  id                               BigInt @id @default(autoincrement())
+  user_id                          BigInt?
+  jti                              String @db.VarChar(255) @unique
+  token                            String @db.LongText
+  created_at                       DateTime?
+  expires_at                       DateTime
+
+  user                             User? @relation("JwtOutstandingToken_user_to_User", fields: [user_id], references: [id], onDelete: SetNull)
+
+  token_blacklist_blacklistedtoken_token_rel JwtBlacklistedToken? @relation("JwtBlacklistedToken_token_to_JwtOutstandingToken")
+
+  @@index([user_id])
+
+  @@map("token_blacklist_outstandingtoken")
+}
+
+model JwtBlacklistedToken {
+  id                               BigInt @id @default(autoincrement())
+  token_id                         BigInt @unique
+  blacklisted_at                   DateTime @default(now())
+
+  token                            JwtOutstandingToken @relation("JwtBlacklistedToken_token_to_JwtOutstandingToken", fields: [token_id], references: [id], onDelete: Cascade)
+
+  @@map("token_blacklist_blacklistedtoken")
+}
+
+model AdminModuleAssignmentsPermissions {
+  id Int @id @default(autoincrement())
+  adminmoduleassignment_id BigInt
+  adminpermission_id BigInt
+
+  fromRef AdminModuleAssignment @relation("AdminModuleAssignmentsPermissions_from", fields: [adminmoduleassignment_id], references: [id], onDelete: Cascade)
+  toRef   AdminPermission @relation("AdminModuleAssignmentsPermissions_to", fields: [adminpermission_id], references: [id], onDelete: Cascade)
+
+  @@unique([adminmoduleassignment_id, adminpermission_id])
+  @@index([adminpermission_id])
+  @@map("admin_module_assignments_permissions")
+}
+
+// Replaces Celery broker/worker on Hostinger normal Web/Cloud hosting (processed by hPanel Cron)
+model BackgroundJob {
+  id           BigInt    @id @default(autoincrement())
+  job_type     String    @db.VarChar(80)
+  payload      Json
+  status       String    @default("pending") @db.VarChar(24)
+  attempts     Int       @default(0)
+  max_attempts Int       @default(3)
+  last_error   String?   @db.LongText
+  run_at       DateTime  @default(now())
+  started_at   DateTime?
+  completed_at DateTime?
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+
+  @@index([status, run_at])
+  @@index([job_type, status])
+  @@map("background_jobs")
+}
+
+// Optional persistent key-value cache table (supplements in-process TTL cache without Redis)
+model CacheEntry {
+  cache_key  String   @id @db.VarChar(191)
+  value      Json
+  expires_at DateTime
+  updated_at DateTime @updatedAt
+
+  @@index([expires_at])
+  @@map("cache_entries")
+}

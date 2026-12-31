@@ -1,0 +1,22 @@
+[Unit]
+Description=DealBay Next.js Production Frontend Server
+After=network.target dealbay-backend.service
+Wants=dealbay-backend.service
+
+[Service]
+Type=simple
+User=dealbay
+Group=www-data
+WorkingDirectory=/var/www/dealbay/frontend/.next/standalone
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+Environment=NODE_OPTIONS=--max-old-space-size=768
+EnvironmentFile=/var/www/dealbay/deployment/.env.production
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

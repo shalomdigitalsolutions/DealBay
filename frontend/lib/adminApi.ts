@@ -1,5 +1,7 @@
 const ADMIN_API_BASE =
-  process.env.NEXT_PUBLIC_ADMIN_API_BASE_URL || "http://127.0.0.1:8001/api/v1";
+  process.env.NEXT_PUBLIC_ADMIN_API_BASE_URL ||
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  (process.env.NODE_ENV === "production" ? "https://api.dealbay.in/api/v1" : "http://127.0.0.1:3001/api/v1");
 
 const ADMIN_ACCESS_KEY = "dealbay_admin_access_token";
 const ADMIN_REFRESH_KEY = "dealbay_admin_refresh_token";

@@ -1,0 +1,18 @@
+[Unit]
+Description=DealBay Celery Beat Task Scheduler
+After=network.target redis-server.service dealbay-backend.service
+Wants=redis-server.service
+
+[Service]
+Type=simple
+User=dealbay
+Group=www-data
+WorkingDirectory=/var/www/dealbay/backend
+EnvironmentFile=/var/www/dealbay/deployment/.env.production
+ExecStart=/var/www/dealbay/backend/.venv/bin/celery -A config beat -l info --schedule=/var/www/dealbay/logs/celerybeat-schedule --logfile=/var/www/dealbay/logs/celery-beat.log
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

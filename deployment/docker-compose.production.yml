@@ -1,0 +1,203 @@
+# DealBay India — Production Docker Compose for Hostinger VPS (Ubuntu 24.04)
+# Proposed path: /var/www/dealbay/deployment/docker-compose.production.yml
+# Usage (after configuring deployment/.env.production):
+#   docker compose -f deployment/docker-compose.production.yml --env-file deployment/.env.production up -d --build
+#
+# Security:
+#   - MySQL (3306) and Redis (6379) are NEVER exposed publicly on the host.
+#   - Persistent volumes for MySQL, Redis, uploaded media, static files, and logs.
+#   - All secrets come exclusively from deployment/.env.production (never hardcoded).
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:?DB_NAME is required}
+      MYSQL_USER: ${DB_USER:?DB_USER is required}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=${MYSQL_BUFFER_POOL:-1G}
+      - --innodb-log-file-size=256M
+      - --max-connections=${MYSQL_MAX_CONNECTIONS:-200}
+      - --slow-query-log=1
+      - --long-query-time=0.5
+      - --slow-query-log-file=/var/log/mysql/slow.log
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - mysql_logs:/var/log/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - dealbay_internal
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: >
+      sh -c 'redis-server --appendonly yes --maxmemory ${REDIS_MAXMEMORY:-512mb} --maxmemory-policy allkeys-lru --tcp-keepalive 60 --requirepass "$$REDIS_PASSWORD"'
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping | grep PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - dealbay_internal
+
+  backend:
+    build:
+      context: ../backend
+    restart: unless-stopped
+    env_file:
+      - ./.env.production
+    environment:
+      DJANGO_DEBUG: "False"
+      DB_ENGINE: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_CONN_MAX_AGE: "60"
+      USE_REDIS: "True"
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      DJANGO_MEDIA_ROOT: /app/media
+      DJANGO_STATIC_ROOT: /app/staticfiles
+      DJANGO_LOG_DIR: /app/logs
+    volumes:
+      - media_data:/app/media
+      - static_data:/app/staticfiles
+      - backend_logs:/app/logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "python manage.py collectstatic --noinput &&
+             exec gunicorn config.wsgi:application -c gunicorn.conf.py"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/api/v1/health/ || exit 1"]
+      interval: 20s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    networks:
+      - dealbay_internal
+
+  celery_worker:
+    build:
+      context: ../backend
+    restart: unless-stopped
+    env_file:
+      - ./.env.production
+    environment:
+      DJANGO_DEBUG: "False"
+      DB_ENGINE: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      USE_REDIS: "True"
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      DJANGO_MEDIA_ROOT: /app/media
+      DJANGO_LOG_DIR: /app/logs
+    volumes:
+      - media_data:/app/media
+      - backend_logs:/app/logs
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: celery -A config worker -l info --concurrency=${CELERY_CONCURRENCY:-2} --max-tasks-per-child=500
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -t 5 | grep -q OK"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - dealbay_internal
+
+  celery_beat:
+    build:
+      context: ../backend
+    restart: unless-stopped
+    env_file:
+      - ./.env.production
+    environment:
+      DJANGO_DEBUG: "False"
+      DB_ENGINE: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      USE_REDIS: "True"
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      DJANGO_LOG_DIR: /app/logs
+    volumes:
+      - backend_logs:/app/logs
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: celery -A config beat -l info
+    networks:
+      - dealbay_internal
+
+  frontend:
+    build:
+      context: ../frontend
+      args:
+        NEXT_PUBLIC_API_BASE_URL: https://${API_DOMAIN:?API_DOMAIN is required}/api/v1
+        NEXT_PUBLIC_ADMIN_API_BASE_URL: https://${API_DOMAIN}/api/v1
+        NEXT_PUBLIC_MEDIA_BASE_URL: https://${API_DOMAIN}
+        NEXT_PUBLIC_SITE_URL: https://${FRONTEND_DOMAIN:?FRONTEND_DOMAIN is required}
+        NEXT_PUBLIC_USE_STATIC_DATA: "false"
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      NODE_OPTIONS: --max-old-space-size=${NEXT_HEAP_MB:-768}
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - dealbay_internal
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/dealbay.rendered.conf:/etc/nginx/nginx.conf:ro
+      - static_data:/var/www/dealbay/staticfiles:ro
+      - media_data:/var/www/dealbay/media:ro
+      - nginx_logs:/var/log/nginx
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
+    depends_on:
+      frontend:
+        condition: service_started
+      backend:
+        condition: service_healthy
+    networks:
+      - dealbay_internal
+
+volumes:
+  mysql_data:
+  mysql_logs:
+  redis_data:
+  media_data:
+  static_data:
+  backend_logs:
+  nginx_logs:
+
+networks:
+  dealbay_internal:
+    driver: bridge

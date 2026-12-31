@@ -1,4 +1,6 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000/api/v1";
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  (process.env.NODE_ENV === "production" ? "https://api.dealbay.in/api/v1" : "http://127.0.0.1:3001/api/v1");
 
 const TOKEN_KEY = "dealbay_access_token";
 const REFRESH_KEY = "dealbay_refresh_token";

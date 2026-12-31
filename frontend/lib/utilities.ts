@@ -27,7 +27,9 @@ export function resolveMediaUrl(url: string | null | undefined, fallback = "/ima
   ) {
     return url;
   }
-  const base = process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "http://127.0.0.1:8000";
+  const base =
+    process.env.NEXT_PUBLIC_MEDIA_BASE_URL ||
+    (process.env.NODE_ENV === "production" ? "https://api.dealbay.in" : "http://127.0.0.1:3001");
   return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 

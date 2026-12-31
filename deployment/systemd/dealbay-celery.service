@@ -1,0 +1,18 @@
+[Unit]
+Description=DealBay Celery Background Worker
+After=network.target mysql.service redis-server.service dealbay-backend.service
+Wants=redis-server.service
+
+[Service]
+Type=simple
+User=dealbay
+Group=www-data
+WorkingDirectory=/var/www/dealbay/backend
+EnvironmentFile=/var/www/dealbay/deployment/.env.production
+ExecStart=/var/www/dealbay/backend/.venv/bin/celery -A config worker -l info --concurrency=2 --max-tasks-per-child=500 --logfile=/var/www/dealbay/logs/celery-worker.log
+Restart=always
+RestartSec=5
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

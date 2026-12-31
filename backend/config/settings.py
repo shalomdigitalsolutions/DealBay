@@ -164,9 +164,9 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "/static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT = Path(os.getenv("DJANGO_STATIC_ROOT", str(BASE_DIR / "staticfiles")))
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = Path(os.getenv("DJANGO_MEDIA_ROOT", str(BASE_DIR / "media")))
 
 STORAGES = {
     "default": {
@@ -313,12 +313,31 @@ else:
     CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY", "")
     CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "")
 
+# Classifieds monetization (featured ad fee resolved authoritatively server-side)
+CLASSIFIED_FEATURED_FEE_INR = os.getenv("CLASSIFIED_FEATURED_FEE_INR", "199.00")
+
 # Upload constraints
 MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_DOCUMENT_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".doc", ".docx"}
 
-# Structured stdout logging for Gunicorn / containers / log aggregators
+# Structured logging (stdout + optional rotating file logs when DJANGO_LOG_DIR is set)
+_LOG_DIR = os.getenv("DJANGO_LOG_DIR", "").strip()
+_LOG_HANDLERS: dict = {
+    "console": {"class": "logging.StreamHandler", "formatter": "standard"},
+}
+_ACTIVE_HANDLERS = ["console"]
+if _LOG_DIR:
+    Path(_LOG_DIR).mkdir(parents=True, exist_ok=True)
+    _LOG_HANDLERS["file"] = {
+        "class": "logging.handlers.RotatingFileHandler",
+        "filename": str(Path(_LOG_DIR) / "django.log"),
+        "maxBytes": 10 * 1024 * 1024,
+        "backupCount": 5,
+        "formatter": "standard",
+    }
+    _ACTIVE_HANDLERS.append("file")
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -327,22 +346,20 @@ LOGGING = {
             "format": "[%(asctime)s] %(levelname)s %(name)s: %(message)s",
         },
     },
-    "handlers": {
-        "console": {"class": "logging.StreamHandler", "formatter": "standard"},
-    },
+    "handlers": _LOG_HANDLERS,
     "root": {
-        "handlers": ["console"],
+        "handlers": _ACTIVE_HANDLERS,
         "level": os.getenv("DJANGO_LOG_LEVEL", "INFO"),
     },
     "loggers": {
-        "django.request": {"handlers": ["console"], "level": "WARNING", "propagate": False},
-        "django_redis": {"handlers": ["console"], "level": "WARNING", "propagate": False},
-        "dealbay": {"handlers": ["console"], "level": os.getenv("DJANGO_LOG_LEVEL", "INFO"), "propagate": False},
-        "celery": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "django.request": {"handlers": _ACTIVE_HANDLERS, "level": "WARNING", "propagate": False},
+        "django_redis": {"handlers": _ACTIVE_HANDLERS, "level": "WARNING", "propagate": False},
+        "dealbay": {"handlers": _ACTIVE_HANDLERS, "level": os.getenv("DJANGO_LOG_LEVEL", "INFO"), "propagate": False},
+        "celery": {"handlers": _ACTIVE_HANDLERS, "level": "INFO", "propagate": False},
     },
 }
 
-# Security hardening in production (behind Railway TLS proxy)
+# Security hardening in production (behind Nginx HTTPS reverse proxy)
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     USE_X_FORWARDED_HOST = True
@@ -355,5 +372,6 @@ if not DEBUG:
     CSRF_COOKIE_HTTPONLY = False
     SECURE_HSTS_SECONDS = int(os.getenv("DJANGO_HSTS_SECONDS", "31536000"))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = env_bool("DJANGO_HSTS_PRELOAD", False)
     SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
     X_FRAME_OPTIONS = "DENY"

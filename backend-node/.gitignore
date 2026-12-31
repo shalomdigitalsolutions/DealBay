@@ -1,0 +1,10 @@
+node_modules/
+dist/
+storage/
+.env
+.env.*
+!.env.example
+*.log
+*.sqlite3
+*.json.gz
+*.sha256

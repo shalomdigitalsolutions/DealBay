@@ -14,7 +14,7 @@ describe("DealBay frontend utilities", () => {
 
   it("resolves local and media URLs safely", () => {
     expect(resolveMediaUrl("/images/shopping/smartphone.png")).toBe("/images/shopping/smartphone.png");
-    expect(resolveMediaUrl("/media/uploads/item.png")).toBe("http://127.0.0.1:8000/media/uploads/item.png");
+    expect(resolveMediaUrl("/media/uploads/item.png")).toBe("http://127.0.0.1:3001/media/uploads/item.png");
     expect(resolveMediaUrl(null, "/images/placeholders/shopping.png")).toBe("/images/placeholders/shopping.png");
   });
 });
