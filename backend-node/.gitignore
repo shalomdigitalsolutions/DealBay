@@ -8,3 +8,5 @@ storage/
 *.sqlite3
 *.json.gz
 *.sha256
+
+.tsbuildinfo
